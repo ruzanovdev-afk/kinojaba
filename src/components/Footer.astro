@@ -43,6 +43,10 @@ const year = new Date().getFullYear();
   </div>
 
   <p class="footer__copy">©{year} All rights reserved</p>
+  <p class="footer__tmdb">
+    Movie data: <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB
+    API but is not endorsed or certified by TMDB.
+  </p>
 </footer>
 
 <style>
@@ -204,6 +208,20 @@ const year = new Date().getFullYear();
     font-size: 16px;
     line-height: 24px;
     text-align: center;
+  }
+
+  /* Атрибуция TMDB — обязательна по условиям API. */
+  .footer__tmdb {
+    margin-top: 8px;
+    padding: 0 var(--page-pad);
+    color: #807e81;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+  }
+
+  .footer__tmdb a {
+    color: #01b4e4;
   }
 
   @media (max-width: 1599px) {

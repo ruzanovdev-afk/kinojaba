@@ -35,7 +35,10 @@ export interface NavItem {
 export interface Poster {
   title: string;
   href: string;
-  image: ImageMetadata;
+  /** Локальный постер из макета — оптимизируется astro:assets. */
+  image?: ImageMetadata;
+  /** Внешняя картинка (TMDB): готовые src и srcset. */
+  remote?: { src: string; srcset: string };
   position?: string;
 }
 
