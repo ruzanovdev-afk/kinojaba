@@ -1,0 +1,146 @@
+---
+/**
+ * Сетка постеров для страниц-подборок. Без Grid и flex-gap (Chrome 49):
+ * карточки — inline-block с отступами.
+ */
+import { img, srcset } from '../lib/img';
+import type { Movie } from '../lib/movie-types';
+
+interface Props {
+  movies: Movie[];
+}
+
+const { movies } = Astro.props;
+---
+
+<ul class="grid">
+  {
+    movies.map((m, i) => (
+      <li class="grid__item">
+        <a class="pcard" href={`/film/${m.slug}`}>
+          {m.posterPath ? (
+            <img
+              src={img(m.posterPath, 342)}
+              srcset={srcset(m.posterPath, [185, 342, 500])}
+              sizes="214px"
+              alt=""
+              width="214"
+              height="290"
+              loading={i < 6 ? undefined : 'lazy'}
+            />
+          ) : (
+            <span class="pcard__stub" aria-hidden="true" />
+          )}
+          <span class="pcard__shade" aria-hidden="true" />
+          <span class="pcard__title">{m.title}</span>
+          {m.year && <span class="pcard__year">{m.year}</span>}
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .grid {
+    margin: 0 -20px -20px 0;
+    font-size: 0;
+  }
+
+  .grid__item {
+    display: inline-block;
+    margin: 0 20px 20px 0;
+    vertical-align: top;
+  }
+
+  .pcard {
+    position: relative;
+    display: block;
+    width: 214px;
+    height: 290px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: #1a171b;
+  }
+
+  .pcard img {
+    width: 100%;
+    height: 100%;
+    -o-object-fit: cover;
+    object-fit: cover;
+    -webkit-transition: -webkit-transform 0.3s;
+    transition: transform 0.3s;
+  }
+
+  .pcard:hover img {
+    -webkit-transform: scale(1.04);
+    transform: scale(1.04);
+  }
+
+  .pcard__stub {
+    display: block;
+    height: 100%;
+    background-image: -webkit-linear-gradient(315deg, #2a1f2c, #1a171b 60%);
+    background-image: linear-gradient(135deg, #2a1f2c, #1a171b 60%);
+  }
+
+  .pcard__shade {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 40%;
+    opacity: 0.8;
+    background-image: -webkit-linear-gradient(bottom, #0a070b, rgba(10, 7, 11, 0));
+    background-image: linear-gradient(to top, #0a070b, rgba(10, 7, 11, 0));
+  }
+
+  .pcard__title {
+    position: absolute;
+    right: 12px;
+    bottom: 36px;
+    left: 12px;
+    overflow: hidden;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 30px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  }
+
+  .pcard__year {
+    position: absolute;
+    right: 12px;
+    bottom: 14px;
+    left: 12px;
+    color: #c9c7ca;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  @media (max-width: 767px) {
+    .grid {
+      margin-right: -12px;
+      margin-bottom: -12px;
+    }
+
+    .grid__item {
+      margin: 0 12px 12px 0;
+    }
+
+    .pcard {
+      width: 150px;
+      height: 203px;
+    }
+
+    .pcard__title {
+      bottom: 30px;
+      font-size: 16px;
+      line-height: 24px;
+    }
+
+    .pcard__year {
+      bottom: 10px;
+    }
+  }
+</style>

@@ -1,0 +1,18 @@
+---
+import type { GetStaticPaths } from 'astro';
+import HubPage from '../../components/HubPage.astro';
+import { yearHubs } from '../../lib/hubs';
+import type { Hub } from '../../lib/hubs';
+
+export const prerender = true;
+
+export const getStaticPaths = (() => yearHubs.map((hub) => ({ params: { slug: hub.slug }, props: { hub } }))) satisfies GetStaticPaths;
+
+interface Props {
+  hub: Hub;
+}
+
+const { hub } = Astro.props;
+---
+
+<HubPage hub={hub} />

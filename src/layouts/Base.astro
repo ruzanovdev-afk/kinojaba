@@ -4,13 +4,26 @@ import '../styles/scroller.css';
 interface Props {
   title: string;
   description: string;
+  /** Язык контента страницы. У витрины интерфейс английский, у страниц фильмов — русский. */
+  lang?: string;
+  /** Канонический путь или адрес. По умолчанию — текущий путь без query и слэша в конце. */
+  canonical?: string;
+  /** Картинка для соцсетей (абсолютный адрес). */
+  image?: string;
+  ogType?: string;
+  /** Закрыть страницу от индексации (пустые и служебные страницы). */
+  noindex?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, lang = 'en', canonical, image, ogType = 'website', noindex = false } = Astro.props;
+
+const site = Astro.site as URL;
+const path = canonical ?? (Astro.url.pathname.length > 1 ? Astro.url.pathname.replace(/\/$/, '') : '/');
+const canonicalUrl = new URL(path, site).href;
 ---
 
 <!doctype html>
-<html lang="en" id="top">
+<html lang={lang} id="top">
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
@@ -19,6 +32,16 @@ const { title, description } = Astro.props;
     <meta name="theme-color" content="#0a070b" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta property="og:site_name" content="BD Screens" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:locale" content={lang === 'ru' ? 'ru_RU' : 'en_US'} />
+    {image && <meta property="og:image" content={image} />}
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
     <slot name="head" />
   </head>
   <body>

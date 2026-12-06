@@ -14,6 +14,7 @@ import { nav } from '../../data/home';
 import type { Row } from '../../data/home';
 import { img, srcset } from '../../lib/img';
 import type { Movie, ProviderType } from '../../lib/movie-types';
+import { hubLink } from '../../lib/hubs';
 import { allMovies, dateText, isInTop, movies, plural, runtimeText, similar } from '../../lib/movies';
 import liveScript from '../../scripts/live.js?raw';
 import '../../styles/watch.css';
@@ -33,7 +34,10 @@ const backdrop = movie.backdropPath ? img(movie.backdropPath, 1280) : null;
 const poster = backdrop ?? (trailer ? `https://i.ytimg.com/vi/${trailer}/hqdefault.jpg` : null);
 
 const meta = [movie.year, runtimeText(movie.runtime), movie.ageRating].filter(Boolean).join(' • ');
-const sub = movie.genres.join(', ');
+const yearHref = movie.year ? hubLink('year', movie.year) : null;
+const names = (kind: 'director' | 'actor', list: string[]) => list.map((name) => ({ name, href: hubLink(kind, name) }));
+const directorLinks = names('director', movie.director ? [movie.director] : []);
+const castLinks = names('actor', movie.cast);
 
 const GROUPS: [ProviderType, string][] = [
   ['free', 'Бесплатно'],
@@ -69,18 +73,29 @@ const description = providerNames.length
   : movie.overview.slice(0, 150);
 
 const site = Astro.site?.origin ?? '';
+const filmUrl = `${site}/film/${movie.slug}`;
+const person = (kind: 'director' | 'actor', name: string) => {
+  const href = hubLink(kind, name);
+  return { '@type': 'Person', name, url: href ? `${site}${href}` : undefined };
+};
 const jsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'Movie',
+    '@id': filmUrl,
+    url: filmUrl,
     name: movie.title,
     alternateName: movie.originalTitle !== movie.title ? movie.originalTitle : undefined,
     image: movie.posterPath ? img(movie.posterPath, 500) : undefined,
     description: movie.overview || undefined,
     datePublished: movie.year ? String(movie.year) : undefined,
+    duration: movie.runtime ? `PT${Math.floor(movie.runtime / 60)}H${movie.runtime % 60}M` : undefined,
+    contentRating: movie.ageRating ?? undefined,
+    inLanguage: movie.overviewLang === 'ru' ? 'ru' : undefined,
+    sameAs: movie.imdbId ? `https://www.imdb.com/title/${movie.imdbId}/` : undefined,
     genre: movie.genres,
-    director: movie.director ? { '@type': 'Person', name: movie.director } : undefined,
-    actor: movie.cast.map((name) => ({ '@type': 'Person', name })),
+    director: movie.director ? person('director', movie.director) : undefined,
+    actor: movie.cast.map((name) => person('actor', name)),
     aggregateRating: movie.voteCount
       ? { '@type': 'AggregateRating', ratingValue: movie.voteAverage, ratingCount: movie.voteCount, bestRating: 10 }
       : undefined,
@@ -89,22 +104,21 @@ const jsonLd = [
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Фильмы', item: `${site}/` },
-      { '@type': 'ListItem', position: 2, name: movie.title, item: `${site}/film/${movie.slug}` },
+      { '@type': 'ListItem', position: 1, name: 'Фильмы', item: `${site}/movies` },
+      { '@type': 'ListItem', position: 2, name: movie.title, item: filmUrl },
     ],
   },
 ];
 ---
 
-<Base title={`${title} | BD Screens`} description={description}>
+<Base
+  lang="ru"
+  title={`${title} | BD Screens`}
+  description={description}
+  ogType="video.movie"
+  image={movie.backdropPath || movie.posterPath ? img((movie.backdropPath ?? movie.posterPath) as string, 780) : undefined}
+>
   <Fragment slot="head">
-    <link rel="canonical" href={`${site}/film/${movie.slug}`} />
-    <meta property="og:type" content="video.movie" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    {(movie.backdropPath || movie.posterPath) && (
-      <meta property="og:image" content={img((movie.backdropPath ?? movie.posterPath) as string, 780)} />
-    )}
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </Fragment>
 
@@ -115,7 +129,7 @@ const jsonLd = [
       <div class="watch__top">
         <div class="watch__main">
           <nav class="crumbs" aria-label="Breadcrumbs">
-            <a href="/#most-popular">Фильмы</a> <span aria-hidden="true">→</span> <span>{movie.title}</span>
+            <a href="/movies">Фильмы</a> <span aria-hidden="true">→</span> <span>{movie.title}</span>
           </nav>
 
           <div class="player">
@@ -149,8 +163,29 @@ const jsonLd = [
           <div class="info">
             <div class="info__text">
               <h1 class="info__title">{movie.title}</h1>
-              {meta && <p class="info__meta">{meta}</p>}
-              {sub && <p class="info__sub">{sub}</p>}
+              {
+                meta && (
+                  <p class="info__meta">
+                    {yearHref ? <a class="link" href={yearHref}>{movie.year}</a> : movie.year}
+                    {[runtimeText(movie.runtime), movie.ageRating].filter(Boolean).map((x) => ` • ${x}`)}
+                  </p>
+                )
+              }
+              {
+                movie.genres.length > 0 && (
+                  <p class="info__sub">
+                    {movie.genres.map((g, i) => {
+                      const href = hubLink('genre', g);
+                      return (
+                        <>
+                          {i > 0 && ', '}
+                          {href ? <a class="link" href={href}>{g}</a> : g}
+                        </>
+                      );
+                    })}
+                  </p>
+                )
+              }
             </div>
 
             <ul class="actions" aria-label="Рейтинги">
@@ -215,13 +250,20 @@ const jsonLd = [
                   {movie.director && (
                     <>
                       <dt>Режиссёр</dt>
-                      <dd>{movie.director}</dd>
+                      <dd>{directorLinks.map((p) => (p.href ? <a class="link" href={p.href}>{p.name}</a> : p.name))}</dd>
                     </>
                   )}
                   {movie.cast.length > 0 && (
                     <>
                       <dt>В ролях</dt>
-                      <dd>{movie.cast.join(', ')}</dd>
+                      <dd>
+                        {castLinks.map((p, i) => (
+                          <>
+                            {i > 0 && ', '}
+                            {p.href ? <a class="link" href={p.href}>{p.name}</a> : p.name}
+                          </>
+                        ))}
+                      </dd>
                     </>
                   )}
                 </dl>
@@ -273,6 +315,11 @@ const jsonLd = [
 
   .crumbs a:hover {
     color: #fff;
+  }
+
+  .link:hover {
+    color: #fff;
+    text-decoration: underline;
   }
 
   .trailer-badge {
