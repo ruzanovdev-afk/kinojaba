@@ -1,17 +1,18 @@
 import type { APIRoute } from 'astro';
 import { allHubs, hubHref } from '../lib/hubs';
 import { allMovies, moviesUpdatedAt } from '../lib/movies';
+import { PAGE_CACHE, siteOrigin } from '../lib/site';
 
-export const prerender = true;
+export const prerender = false;
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
- * Карта сайта собирается при сборке из тех же данных, что и страницы.
+ * Карта сайта строится на запросе (домен зеркала берётся из запроса) из тех же данных, что и страницы.
  * Матчи /live/<id> недолговечны и в карту не попадают.
  */
-export const GET: APIRoute = ({ site }) => {
-  const origin = site?.origin ?? '';
+export const GET: APIRoute = ({ url }) => {
+  const origin = siteOrigin(url);
   const urls: { path: string; lastmod?: string }[] = [
     { path: '/', lastmod: moviesUpdatedAt ?? undefined },
     { path: '/movies', lastmod: moviesUpdatedAt ?? undefined },
@@ -27,5 +28,5 @@ export const GET: APIRoute = ({ site }) => {
       .join('\n') +
     '\n</urlset>\n';
 
-  return new Response(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
+  return new Response(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': PAGE_CACHE } });
 };

@@ -1,18 +1,14 @@
 ---
-import type { GetStaticPaths } from 'astro';
 import HubPage from '../../components/HubPage.astro';
-import { yearHubs } from '../../lib/hubs';
-import type { Hub } from '../../lib/hubs';
+import { hubBySlug } from '../../lib/hubs';
+import { PAGE_CACHE } from '../../lib/site';
 
-export const prerender = true;
+// Рендерится на сервере: canonical зависит от домена-зеркала. CDN кеширует по домену.
+export const prerender = false;
 
-export const getStaticPaths = (() => yearHubs.map((hub) => ({ params: { slug: hub.slug }, props: { hub } }))) satisfies GetStaticPaths;
-
-interface Props {
-  hub: Hub;
-}
-
-const { hub } = Astro.props;
+const hub = hubBySlug('year', Astro.params.slug);
+if (!hub) return new Response(null, { status: 404 });
+Astro.response.headers.set('Cache-Control', PAGE_CACHE);
 ---
 
 <HubPage hub={hub} />

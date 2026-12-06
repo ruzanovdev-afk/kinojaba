@@ -14,13 +14,19 @@ const adapter =
     : (await import('@astrojs/node')).default({ mode: 'standalone' });
 
 export default defineConfig({
-  site: process.env.SITE_URL || 'https://example.com',
   adapter,
   // Токен читается только на сервере во время работы и не вшивается в сборку.
   env: {
     schema: {
       PANDASCORE_TOKEN: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // Необязательно: закрепляет один основной домен для canonical. Без него — домен из запроса.
+      SITE_URL: envField.string({ context: 'server', access: 'secret', optional: true }),
     },
+  },
+  // Сайт живёт на множестве зеркал с неизвестными заранее доменами. Без этого списка Astro
+  // игнорирует Host и считает адрес запроса localhost. Домен нужен только для canonical/sitemap.
+  security: {
+    allowedDomains: [{}], // пустой шаблон = любой домен
   },
   scopedStyleStrategy: 'class',
   build: {

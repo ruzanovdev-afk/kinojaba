@@ -13,6 +13,7 @@ import { img } from '../lib/img';
 import { genreHubs, hubHref, yearHubs, findHub } from '../lib/hubs';
 import type { Hub } from '../lib/hubs';
 import { plural, runtimeText } from '../lib/movies';
+import { siteOrigin } from '../lib/site';
 
 interface Props {
   hub: Hub;
@@ -82,7 +83,7 @@ const groups: { title: string; links: Link[] }[] = (
   } satisfies Record<Hub['kind'], { title: string; links: Link[] }[]>
 )[hub.kind].filter((g) => g.links.length > 0);
 
-const site = Astro.site?.origin ?? '';
+const site = siteOrigin(Astro.url);
 const url = `${site}${hubHref(hub)}`;
 const first = hub.movies.find((m) => m.posterPath);
 const jsonLd = [
