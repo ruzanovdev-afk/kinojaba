@@ -115,3 +115,8 @@ export function hubLink(kind: HubKind, name: string | number): string | null {
   const hub = findHub(kind, name);
   return hub ? hubHref(hub) : null;
 }
+
+/** Хаб по слагу из адреса. */
+export function hubBySlug(kind: HubKind, slug: string | undefined): Hub | undefined {
+  return hubs[kind].find((h) => h.slug === slug);
+}

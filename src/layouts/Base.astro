@@ -1,5 +1,6 @@
 ---
 import '../styles/scroller.css';
+import { siteOrigin } from '../lib/site';
 
 interface Props {
   title: string;
@@ -17,9 +18,8 @@ interface Props {
 
 const { title, description, lang = 'en', canonical, image, ogType = 'website', noindex = false } = Astro.props;
 
-const site = Astro.site as URL;
 const path = canonical ?? (Astro.url.pathname.length > 1 ? Astro.url.pathname.replace(/\/$/, '') : '/');
-const canonicalUrl = new URL(path, site).href;
+const canonicalUrl = new URL(path, siteOrigin(Astro.url)).href;
 ---
 
 <!doctype html>

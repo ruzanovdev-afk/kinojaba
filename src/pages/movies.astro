@@ -10,8 +10,11 @@ import MovieGrid from '../components/MovieGrid.astro';
 import { nav } from '../data/home';
 import { genreHubs, hubHref, yearHubs } from '../lib/hubs';
 import { allMovies, isInTop, plural } from '../lib/movies';
+import { PAGE_CACHE } from '../lib/site';
 
-export const prerender = true;
+export const prerender = false;
+
+Astro.response.headers.set('Cache-Control', PAGE_CACHE);
 
 const list = allMovies.slice().sort((a, b) => Number(isInTop(b)) - Number(isInTop(a)) || a.rank - b.rank);
 const n = list.length;

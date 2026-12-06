@@ -2,9 +2,8 @@
 /**
  * Страница фильма по макету «play»: трейлер (или заглушка), название и мета,
  * «Где посмотреть», описание, справа похожие фильмы, ниже — ещё популярное.
- * Собирается статически из data/movies.json + data/archive.json.
+ * Рендерится на сервере из data/movies.json + data/archive.json.
  */
-import type { GetStaticPaths } from 'astro';
 import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
@@ -13,21 +12,19 @@ import PlayIcon from '../../assets/icons/play.svg';
 import { nav } from '../../data/home';
 import type { Row } from '../../data/home';
 import { img, srcset } from '../../lib/img';
-import type { Movie, ProviderType } from '../../lib/movie-types';
+import type { ProviderType } from '../../lib/movie-types';
 import { hubLink } from '../../lib/hubs';
+import { PAGE_CACHE, siteOrigin } from '../../lib/site';
 import { allMovies, dateText, isInTop, movies, plural, runtimeText, similar } from '../../lib/movies';
 import liveScript from '../../scripts/live.js?raw';
 import '../../styles/watch.css';
 
-export const prerender = true;
+// Рендерится на сервере: canonical зависит от домена-зеркала. CDN кеширует по домену.
+export const prerender = false;
 
-export const getStaticPaths = (() => allMovies.map((movie) => ({ params: { slug: movie.slug }, props: { movie } }))) satisfies GetStaticPaths;
-
-interface Props {
-  movie: Movie;
-}
-
-const { movie } = Astro.props;
+const movie = allMovies.find((m) => m.slug === Astro.params.slug);
+if (!movie) return new Response(null, { status: 404 });
+Astro.response.headers.set('Cache-Control', PAGE_CACHE);
 const trailer = movie.trailerYoutubeKey;
 const backdrop = movie.backdropPath ? img(movie.backdropPath, 1280) : null;
 // Превью трейлера: кадр фильма красивее, чем заставка YouTube; без него — превью ролика.
@@ -72,7 +69,7 @@ const description = providerNames.length
   ? `${movie.title}: смотреть онлайн в ${providerNames.slice(0, 5).join(', ')}.`
   : movie.overview.slice(0, 150);
 
-const site = Astro.site?.origin ?? '';
+const site = siteOrigin(Astro.url);
 const filmUrl = `${site}/film/${movie.slug}`;
 const person = (kind: 'director' | 'actor', name: string) => {
   const href = hubLink(kind, name);
