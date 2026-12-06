@@ -65,7 +65,7 @@ const langs = Array.from(new Set(streams.map((s) => languageName(s.language))));
 const languages = streams.length > 1 ? `Streams: ${langs.join(', ')}.` : '';
 ---
 
-<Base noindex={!match} title={`${title} | BD Screens`} description={match ? `Watch ${matchTitle(match)} live: ${match.tournament}.` : 'Match not found.'}>
+<Base noindex={!match} title={`${title} | KinoJaba`} description={match ? `Watch ${matchTitle(match)} live: ${match.tournament}.` : 'Match not found.'}>
   <div class="page">
     <Header items={nav} current="/live" />
 
