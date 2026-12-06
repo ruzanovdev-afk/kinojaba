@@ -1,54 +1,100 @@
 ---
-import { Picture } from 'astro:assets';
+/**
+ * Лента «Live Show» на главной: идущие матчи с официальной трансляцией
+ * по популярности, а если их мало — ближайшие матчи следом.
+ */
 import SectionHead from './SectionHead.astro';
-import type { LiveItem } from '../data/home';
+import type { Board, Match } from '../lib/types';
+import { matchTitle, scoreText, seriesText, utcTime } from '../lib/format';
+import { primaryStream, streamPreview } from '../lib/streams';
 
 interface Props {
-  items: LiveItem[];
+  board: Board;
 }
 
-const { items } = Astro.props;
+const MIN_ITEMS = 6;
+const MAX_ITEMS = 12;
+
+const { board } = Astro.props;
+const items: Match[] = board.live
+  .slice(0, MAX_ITEMS)
+  .concat(board.upcoming.slice(0, Math.max(0, MIN_ITEMS - board.live.length)));
 ---
 
 <section class="live" aria-labelledby="live-show">
-  <SectionHead id="live-show" title="Live Show" seeAllHref="/live" />
+  <SectionHead id="live-show" title="Live Show" seeAllHref={items[0] ? `/live/${items[0].id}` : '/'} />
 
-  <ul class="scroller live__list">
-    {
-      items.map((item) => (
-        <li>
-          <a class="show" href={item.href}>
-            <span class="show__thumb">
-              <Picture
-                src={item.image}
-                alt=""
-                formats={['avif', 'webp']}
-                fallbackFormat="jpg"
-                width={126}
-                height={99}
-                densities={[1, 2]}
-                fit="cover"
-                position={item.position ?? 'center'}
-                loading="lazy"
-                decoding="async"
-              />
-            </span>
-            <span class="show__info">
-              <span class="show__title">{item.title}</span>
-              {item.watching ? (
-                <>
-                  <span class="show__meta">{item.watching} watching now</span>
-                  <span class="show__badge">Live Now</span>
-                </>
-              ) : (
-                <span class="show__meta">{item.duration}</span>
-              )}
-            </span>
-          </a>
-        </li>
-      ))
-    }
-  </ul>
+  <p class="live__refresh" id="live-refresh" hidden>
+    New live matches have started. <a href="/#live-show">Refresh</a>
+  </p>
+
+  {
+    items.length === 0 ? (
+      <p class="live__empty">
+        {board.available ? 'No live matches right now. Check back soon.' : 'Live data is temporarily unavailable.'}
+      </p>
+    ) : (
+      <ul class="scroller live__list">
+        {items.map((m) => {
+          const live = m.status === 'running';
+          const preview = live ? streamPreview(primaryStream(m.streams)) : null;
+          const series = seriesText(m);
+          return (
+            <li data-live-id={live ? m.id : undefined} data-status={m.id}>
+              <a class="show" href={`/live/${m.id}`}>
+                <span class="show__thumb">
+                  {preview ? (
+                    <img
+                      src={preview}
+                      alt=""
+                      width="126"
+                      height="99"
+                      loading="lazy"
+                      decoding="async"
+                      referrerpolicy="no-referrer"
+                    />
+                  ) : (
+                    <span class="show__placeholder" aria-hidden="true">
+                      {m.gameName}
+                    </span>
+                  )}
+                </span>
+                <span class="show__info">
+                  <span class="show__title">{matchTitle(m)}</span>
+                  {live ? (
+                    <>
+                      <span class="show__meta">
+                        <span class="show__score" data-score={m.id}>
+                          {scoreText(m)}
+                        </span>
+                        {series && ` · ${series}`} · {m.gameName}
+                      </span>
+                      <span class="show__badge">Live Now</span>
+                    </>
+                  ) : (
+                    <>
+                      <span class="show__meta">
+                        {m.gameName} · {m.league}
+                      </span>
+                      <span class="show__meta show__time">
+                        {m.beginAt ? (
+                          <time datetime={m.beginAt} data-local>
+                            {utcTime(m.beginAt)}
+                          </time>
+                        ) : (
+                          'TBA'
+                        )}
+                      </span>
+                    </>
+                  )}
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    )
+  }
 </section>
 
 <style>
@@ -60,6 +106,24 @@ const { items } = Astro.props;
     margin-top: 40px;
   }
 
+  .live__empty,
+  .live__refresh {
+    margin-top: 24px;
+    padding: 0 var(--page-pad);
+    color: #807e81;
+    font-size: 16px;
+  }
+
+  .live__refresh[hidden] {
+    display: none;
+  }
+
+  .live__refresh a {
+    color: #f41b3b;
+    font-weight: 600;
+    text-decoration: underline;
+  }
+
   .show {
     display: -webkit-box;
     display: -ms-flexbox;
@@ -67,7 +131,7 @@ const { items } = Astro.props;
     -webkit-box-align: center;
     -ms-flex-align: center;
     align-items: center;
-    min-width: 351px;
+    width: 351px;
     padding-right: 8px;
   }
 
@@ -81,7 +145,7 @@ const { items } = Astro.props;
     background: #1a171b;
   }
 
-  .show__thumb :global(img) {
+  .show__thumb img {
     width: 126px;
     height: 99px;
     -o-object-fit: cover;
@@ -90,31 +154,68 @@ const { items } = Astro.props;
     transition: transform 0.3s;
   }
 
-  .show:hover .show__thumb :global(img) {
+  .show:hover .show__thumb img {
     -webkit-transform: scale(1.06);
     transform: scale(1.06);
   }
 
+  .show__placeholder {
+    display: block;
+    height: 99px;
+    padding: 0 8px;
+    background-image: -webkit-linear-gradient(315deg, #2a1f2c, #1a171b 60%);
+    background-image: linear-gradient(135deg, #2a1f2c, #1a171b 60%);
+    color: #807e81;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 99px;
+    text-align: center;
+  }
+
   .show__info {
     display: block;
+    -webkit-box-flex: 1;
+    -ms-flex: 1 1 auto;
+    flex: 1 1 auto;
     min-width: 0;
     margin-left: 16px;
   }
 
-  .show__title {
+  .show__title,
+  .show__meta {
     display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .show__title {
     font-size: 20px;
     font-weight: 600;
     line-height: 30px;
-    white-space: nowrap;
   }
 
   .show__meta {
-    display: block;
     color: #807e81;
     font-size: 14px;
     font-weight: 500;
     line-height: 20px;
+  }
+
+  .show__score {
+    color: #fff;
+    -webkit-transition: color 0.3s;
+    transition: color 0.3s;
+  }
+
+  /* Подсветка изменившегося счёта (класс ставит live.js). */
+  :global(.is-changed) {
+    color: #f41b3b !important;
+  }
+
+  .show__time {
+    margin-top: 4px;
+    color: #fff;
   }
 
   .show__badge {
@@ -139,7 +240,7 @@ const { items } = Astro.props;
     }
 
     .show {
-      min-width: 260px;
+      width: 280px;
     }
 
     .show__title {

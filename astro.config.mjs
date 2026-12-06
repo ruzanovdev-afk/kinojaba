@@ -1,12 +1,27 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig, envField } from 'astro/config';
 
 // Целевые браузеры: Windows XP (Chrome 49 / Firefox 52 / Supermium) и iOS 15.
 // CSS собирается под них, а весь критический CSS встраивается прямо в HTML.
 const legacyTargets = ['chrome49', 'firefox52', 'safari15', 'ios15'];
 
+// Адаптер выбирается при сборке: на Vercel — vercel, в остальных случаях — node
+// (Docker, свой сервер). Можно задать явно: DEPLOY_TARGET=vercel | node.
+const target = process.env.DEPLOY_TARGET || (process.env.VERCEL ? 'vercel' : 'node');
+const adapter =
+  target === 'vercel'
+    ? (await import('@astrojs/vercel')).default()
+    : (await import('@astrojs/node')).default({ mode: 'standalone' });
+
 export default defineConfig({
-  site: 'https://example.com',
+  site: process.env.SITE_URL || 'https://example.com',
+  adapter,
+  // Токен читается только на сервере во время работы и не вшивается в сборку.
+  env: {
+    schema: {
+      PANDASCORE_TOKEN: envField.string({ context: 'server', access: 'secret', optional: true }),
+    },
+  },
   scopedStyleStrategy: 'class',
   build: {
     inlineStylesheets: 'always',
