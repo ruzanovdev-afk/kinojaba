@@ -76,8 +76,8 @@ npm run build    # страницы фильмов рендерятся на с�
 **Свой сервер:**
 
 ```bash
-docker build -t bdscreens .
-docker run -e PANDASCORE_TOKEN=... -p 4321:4321 bdscreens
+docker build -t kinojaba .
+docker run -e PANDASCORE_TOKEN=... -p 4321:4321 kinojaba
 ```
 
 Перед контейнером — любой CDN или nginx, который уважает `s-maxage`.
