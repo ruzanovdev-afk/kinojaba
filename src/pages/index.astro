@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import LiveRow from '../components/LiveRow.astro';
+import PosterRow from '../components/PosterRow.astro';
+import Footer from '../components/Footer.astro';
+import { nav, liveShows, rows } from '../data/home';
+---
+
+<Base
+  title="BD Screens — movies, drama, music video and live shows"
+  description="Enjoy exclusive music videos, popular movies and live shows. Subscribe to BD Screens now."
+>
+  <div class="page">
+    <Header items={nav} current="/" />
+    <main>
+      <Hero />
+      <LiveRow items={liveShows} />
+      {rows.map((row) => <PosterRow row={row} />)}
+    </main>
+    <Footer />
+  </div>
+</Base>
+
+<style>
+  .page {
+    position: relative;
+    overflow: hidden;
+  }
+</style>

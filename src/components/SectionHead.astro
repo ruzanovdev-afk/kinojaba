@@ -1,0 +1,84 @@
+---
+import Arrow from '../assets/icons/arrow.svg';
+
+interface Props {
+  id: string;
+  title: string;
+  seeAllHref: string;
+}
+
+const { id, title, seeAllHref } = Astro.props;
+---
+
+<div class="head">
+  <h2 class="head__title" id={id}>{title}</h2>
+  <a class="head__more" href={seeAllHref}>
+    See all<span class="visually-hidden"> — {title}</span>
+    <Arrow class="head__arrow" width={16} height={16} aria-hidden="true" />
+  </a>
+</div>
+
+<style>
+  .head {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    -webkit-box-pack: justify;
+    -ms-flex-pack: justify;
+    justify-content: space-between;
+    padding: 0 var(--page-pad);
+  }
+
+  .head__title {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 40px;
+    letter-spacing: -0.448px;
+  }
+
+  .head__more {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    -ms-flex-negative: 0;
+    flex-shrink: 0;
+    margin-left: 16px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 22px;
+  }
+
+  .head__more :global(.head__arrow) {
+    width: 16px;
+    height: 16px;
+    margin-left: 8px;
+    /* В макете стрелка развёрнута вправо. */
+    -webkit-transform: rotate(180deg);
+    transform: rotate(180deg);
+    -webkit-transition: -webkit-transform 0.15s;
+    transition: transform 0.15s;
+  }
+
+  .head__more:hover :global(.head__arrow) {
+    -webkit-transform: rotate(180deg) translateX(-3px);
+    transform: rotate(180deg) translateX(-3px);
+  }
+
+  @media (max-width: 767px) {
+    .head__title {
+      font-size: 22px;
+      line-height: 30px;
+      letter-spacing: -0.3px;
+    }
+
+    .head__more {
+      font-size: 14px;
+    }
+  }
+</style>

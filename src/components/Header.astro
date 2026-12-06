@@ -1,0 +1,234 @@
+---
+import Logo from '../assets/icons/logo.svg';
+import HomeIcon from '../assets/icons/home.svg';
+import MovieIcon from '../assets/icons/movie.svg';
+import DramaIcon from '../assets/icons/drama.svg';
+import MusicIcon from '../assets/icons/music.svg';
+import LiveIcon from '../assets/icons/live.svg';
+import ComediesIcon from '../assets/icons/comedies.svg';
+import SearchIcon from '../assets/icons/search.svg';
+import type { NavItem } from '../data/home';
+
+interface Props {
+  items: NavItem[];
+  current: string;
+}
+
+const { items, current } = Astro.props;
+
+const icons = {
+  home: HomeIcon,
+  movie: MovieIcon,
+  drama: DramaIcon,
+  music: MusicIcon,
+  live: LiveIcon,
+  comedies: ComediesIcon,
+};
+---
+
+<header class="header">
+  <a class="logo" href="/" aria-label="BD Screens — home">
+    <Logo width={169} height={42} aria-hidden="true" />
+  </a>
+
+  <nav class="nav" aria-label="Main">
+    <ul class="nav__list">
+      {
+        items.map((item) => {
+          const Icon = icons[item.icon];
+          const active = item.href === current;
+          return (
+            <li class="nav__item">
+              <a
+                class:list={['nav__link', { 'nav__link--active': active }]}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+              >
+                <Icon class="nav__icon" width={22} height={22} aria-hidden="true" />
+                <span>{item.label}</span>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </nav>
+
+  <div class="actions">
+    <a class="search" href="/search" aria-label="Search">
+      <SearchIcon width={18} height={18} aria-hidden="true" />
+    </a>
+    <a class="signin" href="/signin">Sign In</a>
+  </div>
+</header>
+
+<style>
+  .header {
+    position: absolute;
+    top: 24px;
+    left: 0;
+    right: 0;
+    z-index: 2;
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    padding: 0 var(--page-pad);
+  }
+
+  .logo {
+    -ms-flex-negative: 0;
+    flex-shrink: 0;
+    width: 169px;
+    height: 42px;
+  }
+
+  .logo :global(svg) {
+    width: 169px;
+    height: 42px;
+  }
+
+  .nav {
+    -webkit-box-flex: 1;
+    -ms-flex: 1 1 auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-left: 64px;
+  }
+
+  .nav__list {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+  }
+
+  .nav__item + .nav__item {
+    margin-left: 24px;
+  }
+
+  .nav__link {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    padding: 6px 0;
+    color: #807e81;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 20px;
+    white-space: nowrap;
+    -webkit-transition: color 0.15s;
+    transition: color 0.15s;
+  }
+
+  .nav__link:hover,
+  .nav__link--active {
+    color: #fff;
+  }
+
+  .nav__link :global(.nav__icon) {
+    -ms-flex-negative: 0;
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    margin-right: 8px;
+  }
+
+  /* Иконки из макета серые; у активного пункта и при наведении — белые. */
+  .nav__link:hover :global(.nav__icon path),
+  .nav__link--active :global(.nav__icon path) {
+    fill: #fff;
+  }
+
+  .actions {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    -ms-flex-negative: 0;
+    flex-shrink: 0;
+    margin-left: 24px;
+  }
+
+  .search {
+    display: block;
+    padding: 6px;
+  }
+
+  .search :global(svg) {
+    width: 18px;
+    height: 18px;
+  }
+
+  .signin {
+    margin-left: 50px;
+    padding: 10px 24px;
+    border-radius: 3px;
+    background: #f41b3b;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 22px;
+    white-space: nowrap;
+    -webkit-transition: background-color 0.15s;
+    transition: background-color 0.15s;
+  }
+
+  .signin:hover {
+    background: #d90f2d;
+  }
+
+  /* Узкие экраны: меню переезжает под логотип и прокручивается пальцем. */
+  @media (max-width: 1199px) {
+    .header {
+      -ms-flex-wrap: wrap;
+      flex-wrap: wrap;
+      top: 16px;
+    }
+
+    .nav {
+      -webkit-box-ordinal-group: 4;
+      -ms-flex-order: 3;
+      order: 3;
+      -ms-flex-preferred-size: 100%;
+      flex-basis: 100%;
+      width: 100%;
+      margin: 12px calc(var(--page-pad) * -1) 0;
+      padding: 0 var(--page-pad);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .actions {
+      margin-left: auto;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .logo,
+    .logo :global(svg) {
+      width: 128px;
+      height: 32px;
+    }
+
+    .signin {
+      margin-left: 16px;
+      padding: 8px 16px;
+      font-size: 14px;
+      line-height: 20px;
+    }
+  }
+</style>

@@ -1,0 +1,64 @@
+/*
+ * Горизонтальный ряд карточек без JS: нативный скролл + scroll-snap.
+ * На XP (Chrome 49 / Firefox 52) snap не поддерживается — ряд просто скроллится.
+ * Отступы между карточками — margin, т.к. flex-gap там тоже нет.
+ */
+.scroller {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  margin: 0;
+  padding: 0 0 12px var(--page-pad);
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  -ms-scroll-snap-type: x mandatory;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: var(--page-pad);
+  scrollbar-width: thin;
+  scrollbar-color: #363536 transparent;
+  list-style: none;
+}
+
+.scroller::-webkit-scrollbar {
+  height: 6px;
+}
+
+.scroller::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: #363536;
+}
+
+.scroller::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Последний отступ справа, чтобы последняя карточка не прилипала к краю. */
+.scroller::after {
+  content: '';
+  -ms-flex-negative: 0;
+  flex-shrink: 0;
+  width: 1px;
+  margin-left: calc(var(--page-pad) - 1px);
+}
+
+.scroller > li {
+  -ms-flex-negative: 0;
+  flex-shrink: 0;
+  scroll-snap-align: start;
+}
+
+.scroller > li + li {
+  margin-left: 16px;
+}
+
+/* На тач-устройствах полосу прокрутки прячем: там листают пальцем. */
+@media (hover: none) {
+  .scroller {
+    scrollbar-width: none;
+  }
+
+  .scroller::-webkit-scrollbar {
+    display: none;
+  }
+}

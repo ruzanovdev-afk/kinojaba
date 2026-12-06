@@ -1,0 +1,299 @@
+---
+import Facebook from '../assets/icons/facebook.svg';
+import Instagram from '../assets/icons/instagram.svg';
+import Up from '../assets/icons/up.svg';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <!-- Кнопка «наверх» — обычная якорная ссылка, плавность даёт CSS. -->
+  <a class="to-top" href="#top" aria-label="Back to top">
+    <Up width={32} height={32} aria-hidden="true" />
+  </a>
+
+  <div class="footer__main">
+    <ul class="footer__links">
+      <li><a href="/feedback">Feedback</a></li>
+      <li><a href="/help">Help</a></li>
+      <li><a href="/faq">FAQ</a></li>
+    </ul>
+
+    <a class="footer__logo" href="/" aria-label="BD Screens — home">
+      <img src="/logo-footer.svg" width="237" height="59" alt="" loading="lazy" decoding="async" />
+    </a>
+
+    <div class="footer__social">
+      <div class="footer__follow-wrap">
+        <span class="footer__follow">Follow on</span>
+        <ul class="footer__icons">
+          <li>
+            <a href="https://facebook.com/" aria-label="Facebook" rel="noopener" target="_blank">
+              <Facebook width={13} height={33} aria-hidden="true" />
+            </a>
+          </li>
+          <li>
+            <a href="https://instagram.com/" aria-label="Instagram" rel="noopener" target="_blank">
+              <Instagram width={31} height={32} aria-hidden="true" />
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <p class="footer__copy">©{year} All rights reserved</p>
+</footer>
+
+<style>
+  .footer {
+    position: relative;
+    /* 120px по макету минус 12px запаса под полосу прокрутки у ряда выше. */
+    margin-top: 108px;
+    padding: 130px var(--page-pad) 95px;
+    border-top: 5px solid #363536;
+  }
+
+  .to-top {
+    position: absolute;
+    top: 70px;
+    right: 0;
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    -webkit-box-pack: center;
+    -ms-flex-pack: center;
+    justify-content: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 4px 0 0 4px;
+    background: #f41b3b;
+    -webkit-transition: background-color 0.15s;
+    transition: background-color 0.15s;
+  }
+
+  .to-top:hover {
+    background: #d90f2d;
+  }
+
+  .to-top :global(svg) {
+    width: 32px;
+    height: 32px;
+  }
+
+  .footer__main {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: start;
+    -ms-flex-align: start;
+    align-items: flex-start;
+    -webkit-box-pack: center;
+    -ms-flex-pack: center;
+    justify-content: center;
+  }
+
+  .footer__links,
+  .footer__social {
+    -webkit-box-flex: 1;
+    -ms-flex: 1 1 0px;
+    flex: 1 1 0px;
+    min-width: 0;
+  }
+
+  .footer__links {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-pack: end;
+    -ms-flex-pack: end;
+    justify-content: flex-end;
+    padding-top: 50px;
+  }
+
+  /* Отступы у детей, а не паддинг колонки, — чтобы логотип остался по центру. */
+  .footer__links li:last-child {
+    margin-right: 98px;
+  }
+
+  .footer__links li + li {
+    margin-left: 56px;
+    padding-left: 56px;
+    border-left: 1px solid #4f4e50;
+  }
+
+  .footer__links a,
+  .footer__follow {
+    display: block;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+
+  .footer__links a:hover {
+    color: #f41b3b;
+  }
+
+  .footer__logo {
+    -ms-flex-negative: 0;
+    flex-shrink: 0;
+  }
+
+  .footer__logo img {
+    width: 237px;
+    height: 59px;
+  }
+
+  .footer__social {
+    padding-top: 45px;
+  }
+
+  .footer__follow-wrap {
+    position: relative;
+    display: inline-block;
+    margin-left: 273px;
+  }
+
+  .footer__follow {
+    height: 34px;
+    padding-top: 5px;
+    padding-right: 49px;
+    border-right: 1px solid #4f4e50;
+    color: #807e81;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* Иконки в макете стоят ниже подписи, начиная от её правого края. */
+  .footer__icons {
+    position: absolute;
+    top: 62px;
+    left: 139px;
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+  }
+
+  .footer__icons li {
+    -ms-flex-negative: 0;
+    flex-shrink: 0;
+  }
+
+  .footer__icons li + li {
+    margin-left: 72px;
+  }
+
+  .footer__icons a {
+    display: block;
+    -webkit-transition: opacity 0.15s;
+    transition: opacity 0.15s;
+  }
+
+  .footer__icons a:hover {
+    opacity: 0.7;
+  }
+
+  .footer__copy {
+    margin-top: 48px;
+    font-size: 16px;
+    line-height: 24px;
+    text-align: center;
+  }
+
+  @media (max-width: 1599px) {
+    .footer__links li:last-child {
+      margin-right: 48px;
+    }
+
+    .footer__links li + li {
+      margin-left: 32px;
+      padding-left: 32px;
+    }
+
+    .footer__follow-wrap {
+      margin-left: 64px;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .footer {
+      margin-top: 72px;
+      padding-top: 56px;
+      padding-bottom: 40px;
+    }
+
+    .to-top {
+      top: 24px;
+      width: 48px;
+      height: 48px;
+    }
+
+    .footer__main {
+      -webkit-box-orient: vertical;
+      -webkit-box-direction: normal;
+      -ms-flex-direction: column;
+      flex-direction: column;
+      -webkit-box-align: center;
+      -ms-flex-align: center;
+      align-items: center;
+    }
+
+    .footer__logo {
+      -webkit-box-ordinal-group: 0;
+      -ms-flex-order: -1;
+      order: -1;
+    }
+
+    .footer__links,
+    .footer__social {
+      -ms-flex: none;
+      flex: none;
+      padding: 0;
+      margin-top: 28px;
+    }
+
+    .footer__links li + li {
+      margin-left: 20px;
+      padding-left: 20px;
+    }
+
+    .footer__links li:last-child {
+      margin-right: 0;
+    }
+
+    .footer__follow-wrap {
+      display: -webkit-box;
+      display: -ms-flexbox;
+      display: flex;
+      -webkit-box-align: center;
+      -ms-flex-align: center;
+      align-items: center;
+      margin-left: 0;
+    }
+
+    .footer__follow {
+      height: auto;
+      padding-top: 0;
+      padding-right: 20px;
+    }
+
+    .footer__icons {
+      position: static;
+      margin-left: 20px;
+    }
+
+    .footer__copy {
+      margin-top: 28px;
+    }
+
+    .footer__icons li + li {
+      margin-left: 24px;
+    }
+  }
+</style>

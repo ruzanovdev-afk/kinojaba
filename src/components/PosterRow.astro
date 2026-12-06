@@ -1,0 +1,151 @@
+---
+import { Picture } from 'astro:assets';
+import SectionHead from './SectionHead.astro';
+import type { Row } from '../data/home';
+
+interface Props {
+  row: Row;
+}
+
+const { row } = Astro.props;
+
+// Размеры карточек из макета.
+const size = row.variant === 'portrait' ? { width: 214, height: 290 } : { width: 400, height: 240 };
+---
+
+<section class="row" aria-labelledby={row.id}>
+  <SectionHead id={row.id} title={row.title} seeAllHref={row.seeAllHref} />
+
+  <ul class="scroller row__list">
+    {
+      row.items.map((item) => (
+        <li>
+          <a class:list={['card', `card--${row.variant}`]} href={item.href}>
+            <Picture
+              src={item.image}
+              alt=""
+              formats={['avif', 'webp']}
+              fallbackFormat="jpg"
+              width={size.width}
+              height={size.height}
+              densities={[1, 2]}
+              fit="cover"
+              position={item.position ?? 'center'}
+              loading="lazy"
+              decoding="async"
+            />
+            <span class="card__shade" aria-hidden="true" />
+            <span class="card__title">{item.title}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .row {
+    /* 90px по макету минус 12px запаса под полосу прокрутки у ряда выше. */
+    padding-top: 78px;
+  }
+
+  .row__list {
+    margin-top: 40px;
+  }
+
+  .card {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: 3px;
+    /* Цвет-плейсхолдер, пока постер не загрузился. */
+    background: #1a171b;
+  }
+
+  .card--portrait {
+    width: 214px;
+    height: 290px;
+  }
+
+  .card--landscape {
+    width: 400px;
+    height: 240px;
+  }
+
+  .card :global(picture),
+  .card :global(img) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .card :global(img) {
+    -o-object-fit: cover;
+    object-fit: cover;
+    -webkit-transition: -webkit-transform 0.3s;
+    transition: transform 0.3s;
+  }
+
+  .card:hover :global(img) {
+    -webkit-transform: scale(1.04);
+    transform: scale(1.04);
+  }
+
+  .card__shade {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    opacity: 0.75;
+    background-image: -webkit-linear-gradient(bottom, #0a070b, rgba(10, 7, 11, 0));
+    background-image: linear-gradient(to top, #0a070b, rgba(10, 7, 11, 0));
+    mix-blend-mode: multiply;
+  }
+
+  .card--portrait .card__shade {
+    height: 30.34%;
+  }
+
+  .card--landscape .card__shade {
+    height: 36.67%;
+  }
+
+  .card__title {
+    position: absolute;
+    right: 12px;
+    bottom: 16px;
+    left: 12px;
+    overflow: hidden;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 30px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  }
+
+  @media (max-width: 767px) {
+    .row {
+      padding-top: 48px;
+    }
+
+    .row__list {
+      margin-top: 20px;
+    }
+
+    .card--portrait {
+      width: 150px;
+      height: 203px;
+    }
+
+    .card--landscape {
+      width: 280px;
+      height: 168px;
+    }
+
+    .card__title {
+      bottom: 10px;
+      font-size: 16px;
+      line-height: 24px;
+    }
+  }
+</style>

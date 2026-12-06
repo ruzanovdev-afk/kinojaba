@@ -1,0 +1,299 @@
+---
+import { Picture } from 'astro:assets';
+import heroImage from '../assets/hero.jpg';
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <!--
+    Фон — одна склеенная картинка из макета (коллаж постеров).
+    Пока она грузится или если не загрузилась, виден градиент.
+  -->
+  <div class="hero__bg" aria-hidden="true">
+    <Picture
+      src={heroImage}
+      alt=""
+      formats={['avif', 'webp']}
+      fallbackFormat="jpg"
+      widths={[768, 1280, 1920]}
+      sizes="100vw"
+      loading="eager"
+      decoding="async"
+      fetchpriority="high"
+      quality={45}
+      class="hero__img"
+    />
+  </div>
+  <div class="hero__overlay" aria-hidden="true"></div>
+
+  <div class="hero__content">
+    <p class="hero__eyebrow">Welcome to BD Screens</p>
+    <h1 class="hero__title" id="hero-title">
+      Download Unlimited <br />Movies, Drama, Music Video <br />and More Content.
+    </h1>
+    <p class="hero__text">
+      Enjoy exclusive Music Video popular movies and Live shows.<br />
+      Subscribe <b>BD Screen</b> now
+    </p>
+
+    <!-- Форма работает без JS: обычный POST, проверку номера делает браузер. -->
+    <form class="subscribe" action="/subscribe" method="post">
+      <span class="subscribe__code" aria-hidden="true">+880</span>
+      <input type="hidden" name="country_code" value="+880" />
+      <label class="visually-hidden" for="subscribe-phone">Mobile number (+880)</label>
+      <input
+        class="subscribe__input"
+        id="subscribe-phone"
+        name="phone"
+        type="tel"
+        inputmode="tel"
+        autocomplete="tel-national"
+        placeholder="Enter mobile number"
+        pattern="[0-9 \-]{10,12}"
+        title="10 digits, e.g. 1712 345678"
+        required
+      />
+      <button class="subscribe__btn" type="submit">Subscribe</button>
+    </form>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    height: 720px;
+    overflow: hidden;
+    /* Фолбэк, пока нет картинки (и на медленной сети). */
+    background-color: #1a1220;
+    background-image: -webkit-linear-gradient(287deg, #2a1830 0%, #14101a 50%, #0a070b 100%);
+    background-image: linear-gradient(163deg, #2a1830 0%, #14101a 50%, #0a070b 100%);
+  }
+
+  .hero__bg,
+  .hero__overlay {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+
+  .hero__bg :global(picture),
+  .hero__bg :global(img) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .hero__bg :global(img) {
+    -o-object-fit: cover;
+    object-fit: cover;
+    -o-object-position: center top;
+    object-position: center top;
+  }
+
+  .hero__overlay {
+    background-image: -webkit-linear-gradient(273deg, #000 4.94%, rgba(0, 0, 0, 0.35) 45.74%, rgba(0, 0, 0, 0.9) 92.94%);
+    background-image: linear-gradient(177deg, #000 4.94%, rgba(0, 0, 0, 0.35) 45.74%, rgba(0, 0, 0, 0.9) 92.94%);
+    mix-blend-mode: multiply;
+  }
+
+  .hero__content {
+    position: relative;
+    z-index: 1;
+    padding: 152px var(--page-pad) 0;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  }
+
+  .hero__eyebrow {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 32px;
+  }
+
+  .hero__title {
+    margin-top: 24px;
+    font-size: 65px;
+    font-weight: 700;
+    line-height: 72px;
+    letter-spacing: -1.5px;
+  }
+
+  .hero__text {
+    margin-top: 33px;
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 32px;
+  }
+
+  .hero__text b {
+    font-weight: 700;
+  }
+
+  .subscribe {
+    position: relative;
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    width: 500px;
+    max-width: 100%;
+    height: 62px;
+    margin-top: 18px;
+    text-shadow: none;
+  }
+
+  .subscribe__code {
+    -ms-flex-negative: 0;
+    flex-shrink: 0;
+    width: 86px;
+    border-radius: 3px 0 0 3px;
+    background: #fff;
+    color: #0a070b;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 62px;
+    text-align: center;
+  }
+
+  /* Разделитель между кодом страны и номером. */
+  .subscribe__code::after {
+    content: '';
+    position: absolute;
+    top: 9px;
+    left: 85px;
+    width: 1px;
+    height: 44px;
+    background: #d9d9d9;
+  }
+
+  .subscribe__input {
+    -webkit-box-flex: 1;
+    -ms-flex: 1 1 auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 62px;
+    margin: 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    color: #0a070b;
+    font-size: 16px;
+    font-weight: 500;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+  }
+
+  .subscribe__input::-webkit-input-placeholder {
+    color: #807e81;
+  }
+
+  .subscribe__input::-moz-placeholder {
+    color: #807e81;
+    opacity: 1;
+  }
+
+  .subscribe__input::placeholder {
+    color: #807e81;
+  }
+
+  .subscribe__input:focus {
+    outline-offset: -2px;
+  }
+
+  .subscribe__btn {
+    -ms-flex-negative: 0;
+    flex-shrink: 0;
+    width: 138px;
+    height: 62px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0 3px 3px 0;
+    background: #f41b3b;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 22px;
+    cursor: pointer;
+    -webkit-appearance: none;
+    -webkit-transition: background-color 0.15s;
+    transition: background-color 0.15s;
+  }
+
+  .subscribe__btn:hover {
+    background: #d90f2d;
+  }
+
+  @media (max-width: 1199px) {
+    .hero {
+      height: 640px;
+    }
+
+    .hero__content {
+      padding-top: 150px;
+    }
+
+    .hero__title {
+      font-size: 48px;
+      line-height: 56px;
+      letter-spacing: -1px;
+    }
+
+    .hero__title br {
+      display: none;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .hero {
+      height: auto;
+      padding-bottom: 48px;
+    }
+
+    .hero__content {
+      padding-top: 130px;
+    }
+
+    .hero__eyebrow {
+      font-size: 18px;
+      line-height: 26px;
+    }
+
+    .hero__title {
+      margin-top: 12px;
+      font-size: 32px;
+      line-height: 40px;
+      letter-spacing: -0.5px;
+    }
+
+    .hero__text {
+      margin-top: 16px;
+      font-size: 16px;
+      line-height: 24px;
+    }
+
+    .subscribe {
+      height: 52px;
+    }
+
+    .subscribe__code {
+      width: 64px;
+      line-height: 52px;
+    }
+
+    .subscribe__code::after {
+      top: 8px;
+      left: 63px;
+      height: 36px;
+    }
+
+    .subscribe__input,
+    .subscribe__btn {
+      height: 52px;
+    }
+
+    .subscribe__btn {
+      width: 110px;
+    }
+  }
+</style>

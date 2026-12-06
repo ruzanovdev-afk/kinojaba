@@ -1,0 +1,154 @@
+---
+import { Picture } from 'astro:assets';
+import SectionHead from './SectionHead.astro';
+import type { LiveItem } from '../data/home';
+
+interface Props {
+  items: LiveItem[];
+}
+
+const { items } = Astro.props;
+---
+
+<section class="live" aria-labelledby="live-show">
+  <SectionHead id="live-show" title="Live Show" seeAllHref="/live" />
+
+  <ul class="scroller live__list">
+    {
+      items.map((item) => (
+        <li>
+          <a class="show" href={item.href}>
+            <span class="show__thumb">
+              <Picture
+                src={item.image}
+                alt=""
+                formats={['avif', 'webp']}
+                fallbackFormat="jpg"
+                width={126}
+                height={99}
+                densities={[1, 2]}
+                fit="cover"
+                position={item.position ?? 'center'}
+                loading="lazy"
+                decoding="async"
+              />
+            </span>
+            <span class="show__info">
+              <span class="show__title">{item.title}</span>
+              {item.watching ? (
+                <>
+                  <span class="show__meta">{item.watching} watching now</span>
+                  <span class="show__badge">Live Now</span>
+                </>
+              ) : (
+                <span class="show__meta">{item.duration}</span>
+              )}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .live {
+    padding-top: 49px;
+  }
+
+  .live__list {
+    margin-top: 40px;
+  }
+
+  .show {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    min-width: 351px;
+    padding-right: 8px;
+  }
+
+  .show__thumb {
+    -ms-flex-negative: 0;
+    flex-shrink: 0;
+    width: 126px;
+    height: 99px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: #1a171b;
+  }
+
+  .show__thumb :global(img) {
+    width: 126px;
+    height: 99px;
+    -o-object-fit: cover;
+    object-fit: cover;
+    -webkit-transition: -webkit-transform 0.3s;
+    transition: transform 0.3s;
+  }
+
+  .show:hover .show__thumb :global(img) {
+    -webkit-transform: scale(1.06);
+    transform: scale(1.06);
+  }
+
+  .show__info {
+    display: block;
+    min-width: 0;
+    margin-left: 16px;
+  }
+
+  .show__title {
+    display: block;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 30px;
+    white-space: nowrap;
+  }
+
+  .show__meta {
+    display: block;
+    color: #807e81;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+
+  .show__badge {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 3px 7px;
+    border: 1px solid #f41b3b;
+    border-radius: 2px;
+    color: #f41b3b;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 18px;
+  }
+
+  @media (max-width: 767px) {
+    .live {
+      padding-top: 32px;
+    }
+
+    .live__list {
+      margin-top: 20px;
+    }
+
+    .show {
+      min-width: 260px;
+    }
+
+    .show__title {
+      font-size: 16px;
+      line-height: 24px;
+    }
+
+    .show__badge {
+      margin-top: 8px;
+    }
+  }
+</style>
