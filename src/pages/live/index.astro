@@ -1,0 +1,12 @@
+---
+import { cacheControl, getBoard } from '../../lib/board';
+
+// «Live Show» в меню ведёт на самый популярный идущий матч,
+// а если эфиров нет — на ленту на главной.
+export const prerender = false;
+
+const board = await getBoard();
+const top = board.live[0] ?? board.upcoming[0];
+Astro.response.headers.set('Cache-Control', cacheControl(board));
+return Astro.redirect(top ? `/live/${top.id}` : '/#live-show', 302);
+---

@@ -1,0 +1,621 @@
+---
+/**
+ * Страница трансляции матча по макету «play»: плеер, название и счёт,
+ * выбор трансляции, описание; справа другие live-матчи, внизу ближайшие.
+ */
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import SectionHead from '../../components/SectionHead.astro';
+import MatchCard from '../../components/MatchCard.astro';
+import PlayIcon from '../../assets/icons/play.svg';
+import ShareIcon from '../../assets/icons/share.svg';
+import { nav } from '../../data/home';
+import { cacheControl, getBoard } from '../../lib/board';
+import { matchTitle, scoreText, seriesText, utcTime } from '../../lib/format';
+import { languageName, sortStreams, twitchEmbed, twitchPreview, youtubeEmbed } from '../../lib/streams';
+import liveScript from '../../scripts/live.js?raw';
+
+export const prerender = false;
+
+const id = Number(Astro.params.id);
+const board = await getBoard();
+const match = board.live.find((m) => m.id === id) ?? board.upcoming.find((m) => m.id === id);
+
+Astro.response.headers.set('Cache-Control', cacheControl(board));
+if (!match) Astro.response.status = board.available ? 404 : 503;
+
+const live = match?.status === 'running';
+const streams = match ? sortStreams(match.streams) : [];
+const picked = Math.min(Math.max(0, Number(Astro.url.searchParams.get('stream')) || 0), Math.max(0, streams.length - 1));
+const stream = streams[picked] ?? null;
+
+// Плеер площадки: iframe подставляет live.js по клику на превью.
+let embed: string | null = null;
+let poster: string | null = null;
+if (live && stream?.twitch) {
+  embed = twitchEmbed(stream.twitch, Astro.url.hostname);
+  poster = twitchPreview(stream.twitch, 1280, 720);
+} else if (live && stream?.youtube) {
+  embed = youtubeEmbed(stream.youtube);
+  poster = `https://i.ytimg.com/vi/${stream.youtube}/hqdefault.jpg`;
+}
+const platform = stream?.twitch ? 'Twitch' : stream?.youtube ? 'YouTube' : 'the stream site';
+
+const others = board.live.filter((m) => m.id !== id).slice(0, 6);
+const upcoming = board.upcoming.filter((m) => m.id !== id).slice(0, 8);
+
+const title = match ? `${matchTitle(match)} — ${match.tournament || match.league}` : 'Match not found';
+const series = match ? seriesText(match) : '';
+const tierLabel = match && match.tier !== 'unranked' ? `Tier ${match.tier.toUpperCase()}` : '';
+const about = match
+  ? `${match.teams[0].name} take on ${match.teams[1].name} in ${match.tournament || match.league}` +
+    (match.bestOf ? `, best of ${match.bestOf}` : '') +
+    `. ${match.gameName}` +
+    (tierLabel ? `, ${tierLabel} tournament.` : '.')
+  : '';
+const platformOf = (s: (typeof streams)[number]) => (s.twitch ? 'Twitch' : s.youtube ? 'YouTube' : 'Web');
+// Если на одном языке несколько трансляций, подписываем площадку.
+const streamLabel = (s: (typeof streams)[number]) =>
+  streams.filter((x) => x.language === s.language).length > 1
+    ? `${languageName(s.language)} · ${platformOf(s)}`
+    : languageName(s.language);
+const langs = Array.from(new Set(streams.map((s) => languageName(s.language))));
+const languages = streams.length > 1 ? `Streams: ${langs.join(', ')}.` : '';
+---
+
+<Base title={`${title} | BD Screens`} description={match ? `Watch ${matchTitle(match)} live: ${match.tournament}.` : 'Match not found.'}>
+  <div class="page">
+    <Header items={nav} current="/live" />
+
+    <main class="watch">
+      {
+        !match ? (
+          <div class="missing">
+            <h1 class="missing__title">
+              {board.available ? 'This match is over or not found' : 'Live data is temporarily unavailable'}
+            </h1>
+            <p class="missing__text">
+              <a href="/#live-show">See what is live now</a>
+            </p>
+          </div>
+        ) : (
+          <>
+            <div class="watch__top">
+              <div class="watch__main">
+                <div class="player">
+                  {embed && poster && stream ? (
+                    <a
+                      class="player__facade"
+                      href={stream.url}
+                      target="_blank"
+                      rel="noopener"
+                      data-embed={embed}
+                      data-frame-class="player__frame"
+                      aria-label={`Play ${matchTitle(match)}`}
+                    >
+                      <img class="player__poster" src={poster} alt="" width="1280" height="720" referrerpolicy="no-referrer" />
+                      <PlayIcon class="player__play" width={88} height={88} aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <div class="player__idle">
+                      <span class="player__teams">
+                        {match.teams[0].name} <span class="player__vs">vs</span> {match.teams[1].name}
+                      </span>
+                      <span class="player__when">
+                        {live ? (
+                          stream ? (
+                            <a href={stream.url} target="_blank" rel="noopener">
+                              Watch on {platform}
+                            </a>
+                          ) : (
+                            'No stream available'
+                          )
+                        ) : match.beginAt ? (
+                          <>
+                            Starts{' '}
+                            <time datetime={match.beginAt} data-local>
+                              {utcTime(match.beginAt)}
+                            </time>
+                          </>
+                        ) : (
+                          'Start time to be announced'
+                        )}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div class="info">
+                  <div class="info__text">
+                    <h1 class="info__title">{matchTitle(match)}</h1>
+                    <p class="info__meta">
+                      {live ? (
+                        <span class="info__score" data-score={match.id}>
+                          {scoreText(match)}
+                        </span>
+                      ) : (
+                        'Upcoming'
+                      )}
+                      {series && ` • ${series}`}
+                      {live && <span class="info__live">Live</span>}
+                    </p>
+                    <p class="info__sub">{[match.gameName, match.league, tierLabel].filter(Boolean).join(' · ')}</p>
+                  </div>
+
+                  {streams.length > 0 && (
+                    <ul class="actions" aria-label="Streams">
+                      {streams.map((s, i) => (
+                        <li>
+                          <a
+                            class:list={['action', { 'is-active': i === picked }]}
+                            href={i === 0 ? Astro.url.pathname : `?stream=${i}`}
+                            aria-current={i === picked ? 'true' : undefined}
+                          >
+                            <span class="action__icon">{s.language.toUpperCase()}</span>
+                            <span class="action__label">{streamLabel(s)}</span>
+                          </a>
+                        </li>
+                      ))}
+                      {stream && (
+                        <li>
+                          <a class="action" href={stream.url} target="_blank" rel="noopener">
+                            <ShareIcon class="action__svg" width={24} height={24} aria-hidden="true" />
+                            <span class="action__label">{platform}</span>
+                          </a>
+                        </li>
+                      )}
+                    </ul>
+                  )}
+                </div>
+
+                <section class="about" aria-labelledby="about">
+                  <h2 class="about__title" id="about">
+                    Description
+                  </h2>
+                  <p class="about__text">
+                    {about}{' '}
+                    {match.beginAt && (
+                      <>
+                        {live ? 'Started' : 'Starts'}{' '}
+                        <time datetime={match.beginAt} data-local>{utcTime(match.beginAt)}</time>.
+                      </>
+                    )}{' '}
+                    {languages}
+                  </p>
+                </section>
+              </div>
+
+              {others.length > 0 && (
+                <aside class="side" aria-labelledby="live-now">
+                  <h2 class="side__title" id="live-now">
+                    Live now
+                  </h2>
+                  <ul class="side__list">
+                    {others.map((m) => (
+                      <li class="side__item">
+                        <MatchCard match={m} variant="portrait" />
+                      </li>
+                    ))}
+                  </ul>
+                </aside>
+              )}
+            </div>
+
+            {upcoming.length > 0 && (
+              <section class="related" aria-labelledby="upcoming">
+                <SectionHead id="upcoming" title="Upcoming matches" seeAllHref="/#live-show" />
+                <ul class="scroller related__list">
+                  {upcoming.map((m) => (
+                    <li>
+                      <MatchCard match={m} variant="landscape" />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </>
+        )
+      }
+    </main>
+
+    <Footer />
+  </div>
+  <script is:inline set:html={liveScript} />
+</Base>
+
+<style>
+  .page {
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Шапка лежит поверх страницы (position: absolute), плеер по макету с 92px. */
+  .watch {
+    padding-top: 92px;
+  }
+
+  .watch__top {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: start;
+    -ms-flex-align: start;
+    align-items: flex-start;
+    padding: 0 var(--page-pad);
+  }
+
+  .watch__main {
+    -webkit-box-flex: 1;
+    -ms-flex: 1 1 auto;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* ---------- плеер 1312×730 ---------- */
+
+  .player {
+    position: relative;
+    height: 0;
+    padding-bottom: 55.64%;
+    overflow: hidden;
+    border-radius: 3px;
+    background: #1a171b;
+  }
+
+  .player__facade,
+  .player__idle,
+  .player :global(.player__frame) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .player__facade {
+    display: block;
+  }
+
+  .player__poster {
+    width: 100%;
+    height: 100%;
+    -o-object-fit: cover;
+    object-fit: cover;
+  }
+
+  .player__facade :global(.player__play) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 88px;
+    height: 88px;
+    margin: -44px 0 0 -44px;
+    -webkit-transition: -webkit-transform 0.2s;
+    transition: transform 0.2s;
+  }
+
+  .player__facade:hover :global(.player__play) {
+    -webkit-transform: scale(1.08);
+    transform: scale(1.08);
+  }
+
+  .player__idle {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-orient: vertical;
+    -ms-flex-direction: column;
+    flex-direction: column;
+    -webkit-box-pack: center;
+    -ms-flex-pack: center;
+    justify-content: center;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    padding: 24px;
+    background-image: -webkit-linear-gradient(315deg, #2a1f2c, #1a171b 60%);
+    background-image: linear-gradient(135deg, #2a1f2c, #1a171b 60%);
+    text-align: center;
+  }
+
+  .player__teams {
+    font-size: 38px;
+    font-weight: 600;
+    line-height: 48px;
+    letter-spacing: -0.57px;
+  }
+
+  .player__vs {
+    color: #807e81;
+  }
+
+  .player__when {
+    margin-top: 16px;
+    color: #807e81;
+    font-size: 20px;
+    line-height: 30px;
+  }
+
+  .player__when a {
+    color: #f41b3b;
+    font-weight: 600;
+  }
+
+  /* ---------- название, счёт и выбор трансляции ---------- */
+
+  .info {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-align: end;
+    -ms-flex-align: end;
+    align-items: flex-end;
+    -webkit-box-pack: justify;
+    -ms-flex-pack: justify;
+    justify-content: space-between;
+    margin-top: 40px;
+  }
+
+  .info__text {
+    min-width: 0;
+  }
+
+  .info__title {
+    font-size: 38px;
+    font-weight: 600;
+    line-height: 48px;
+    letter-spacing: -0.57px;
+  }
+
+  .info__meta {
+    margin-top: 11px;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 24px;
+  }
+
+  .info__score {
+    -webkit-transition: color 0.3s;
+    transition: color 0.3s;
+  }
+
+  .info__live {
+    display: inline-block;
+    margin-left: 12px;
+    padding: 0 6px;
+    border: 1px solid #f41b3b;
+    border-radius: 2px;
+    color: #f41b3b;
+    font-size: 12px;
+    line-height: 18px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    vertical-align: 3px;
+  }
+
+  .info__sub {
+    margin-top: 4px;
+    color: #807e81;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+
+  .actions {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -ms-flex-wrap: wrap;
+    flex-wrap: wrap;
+    -webkit-box-pack: end;
+    -ms-flex-pack: end;
+    justify-content: flex-end;
+    -ms-flex-negative: 0;
+    flex-shrink: 0;
+    margin-left: 24px;
+  }
+
+  .actions li + li {
+    margin-left: 48px;
+  }
+
+  .action {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-orient: vertical;
+    -ms-flex-direction: column;
+    flex-direction: column;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    color: #807e81;
+  }
+
+  .action:hover,
+  .action.is-active {
+    color: #1884f7;
+  }
+
+  .action__icon {
+    display: block;
+    height: 24px;
+    padding: 0 4px;
+    border: 1.5px solid currentColor;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 21px;
+  }
+
+  .action :global(.action__svg) {
+    width: 24px;
+    height: 24px;
+  }
+
+  .action__label {
+    margin-top: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+
+  /* ---------- описание ---------- */
+
+  .about {
+    margin-top: 48px;
+  }
+
+  .about__title {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 32px;
+  }
+
+  .about__text {
+    max-width: 1200px;
+    margin-top: 16px;
+    color: #807e81;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  /* ---------- правая колонка 444px: сетка 2 × 3 ---------- */
+
+  .side {
+    -ms-flex-negative: 0;
+    flex-shrink: 0;
+    width: 444px;
+    margin-left: 24px;
+  }
+
+  .side__title {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 40px;
+    letter-spacing: -0.448px;
+  }
+
+  .side__list {
+    margin-top: 40px;
+  }
+
+  /* Сетка на inline-block: CSS Grid нет в Chrome 49. */
+  .side__list {
+    font-size: 0;
+  }
+
+  .side__item {
+    display: inline-block;
+    margin-bottom: 16px;
+    vertical-align: top;
+  }
+
+  .side__item:nth-child(odd) {
+    margin-right: 16px;
+  }
+
+  /* ---------- ближайшие матчи ---------- */
+
+  .related {
+    padding-top: 90px;
+  }
+
+  .related__list {
+    margin-top: 40px;
+  }
+
+  .missing {
+    padding: 120px var(--page-pad);
+    text-align: center;
+  }
+
+  .missing__title {
+    font-size: 32px;
+    line-height: 40px;
+  }
+
+  .missing__text {
+    margin-top: 16px;
+    color: #807e81;
+  }
+
+  .missing__text a {
+    color: #f41b3b;
+    font-weight: 600;
+  }
+
+  /* Меню переносится на вторую строку — шапка выше. */
+  @media (max-width: 1199px) {
+    .watch {
+      padding-top: 128px;
+    }
+  }
+
+  @media (max-width: 1279px) {
+    .watch__top {
+      display: block;
+    }
+
+    .side {
+      width: auto;
+      margin: 64px 0 0;
+    }
+
+    .side__list {
+      white-space: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .side__item,
+    .side__item:nth-child(odd) {
+      margin-right: 16px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .info {
+      display: block;
+      margin-top: 24px;
+    }
+
+    .info__title,
+    .player__teams {
+      font-size: 26px;
+      line-height: 34px;
+    }
+
+    .player__when {
+      font-size: 16px;
+    }
+
+    .actions {
+      -webkit-box-pack: start;
+      -ms-flex-pack: start;
+      justify-content: flex-start;
+      margin: 24px 0 0;
+    }
+
+    .actions li + li {
+      margin-left: 32px;
+    }
+
+    .side__title {
+      font-size: 22px;
+      line-height: 30px;
+    }
+
+    .side__list,
+    .related__list {
+      margin-top: 20px;
+    }
+
+    .related {
+      padding-top: 48px;
+    }
+  }
+</style>
