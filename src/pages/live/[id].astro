@@ -84,6 +84,12 @@ const languages = streams.length > 1 ? `Streams: ${langs.join(', ')}.` : '';
           <>
             <div class="watch__top">
               <div class="watch__main">
+                <div class="player-wrap">
+                {poster && (
+                  <div class="player-glow" aria-hidden="true">
+                    <img src={poster} alt="" width="1280" height="720" />
+                  </div>
+                )}
                 <div class="player">
                   {embed && poster && stream ? (
                     <a
@@ -125,6 +131,7 @@ const languages = streams.length > 1 ? `Streams: ${langs.join(', ')}.` : '';
                       </span>
                     </div>
                   )}
+                </div>
                 </div>
 
                 <div class="info">

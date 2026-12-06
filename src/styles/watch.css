@@ -41,6 +41,47 @@
   background: #1a171b;
 }
 
+/*
+ * Свечение как подсветка за телевизором: размытый кадр постера выходит за рамку
+ * плеера. Кадр YouTube/Twitch из iframe не читается (cross-origin), поэтому цвет
+ * берётся из постера и не меняется во время просмотра.
+ * Префиксы -webkit- нужны для Chrome 49 и iOS 15.
+ */
+.player-wrap {
+  position: relative;
+}
+
+.player-glow {
+  position: absolute;
+  /* Сверху свечение не выходит за край плеера: иначе оно лежит под шапкой и
+     серыми пунктами меню, и контраст зависит от цвета кадра. */
+  top: 0;
+  right: -120px;
+  bottom: -60px;
+  left: -120px;
+  /* Отрицательный z-index: свечение уходит под текст и остальное содержимое страницы. */
+  z-index: -1;
+  pointer-events: none;
+}
+
+.player-glow img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  -o-object-fit: cover;
+  object-fit: cover;
+  -webkit-filter: blur(70px) saturate(2);
+  filter: blur(70px) saturate(2);
+  -webkit-transform: scale(1.04);
+  transform: scale(1.04);
+}
+
+.player {
+  z-index: 1;
+}
+
 .player__facade,
 .player__idle,
 .player .player__frame {
