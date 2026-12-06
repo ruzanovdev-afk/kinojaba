@@ -129,6 +129,12 @@ const jsonLd = [
             <a href="/movies">Фильмы</a> <span aria-hidden="true">→</span> <span>{movie.title}</span>
           </nav>
 
+          <div class="player-wrap">
+          {poster && (
+            <div class="player-glow" aria-hidden="true">
+              <img src={poster} alt="" width="1280" height="720" />
+            </div>
+          )}
           <div class="player">
             {
               trailer && poster ? (
@@ -155,6 +161,7 @@ const jsonLd = [
                 </div>
               )
             }
+          </div>
           </div>
 
           <div class="info">
