@@ -26,20 +26,20 @@ import heroImage from '../assets/hero.jpg';
   <div class="hero__overlay" aria-hidden="true"></div>
 
   <div class="hero__content">
-    <p class="hero__eyebrow">Welcome to BD Screens</p>
+    <p class="hero__eyebrow">Добро пожаловать в BD Screens</p>
     <h1 class="hero__title" id="hero-title">
-      Download Unlimited <br />Movies, Drama, Music Video <br />and More Content.
+      Лучшие фильмы, сериалы <br />и трансляции <br />в одном месте
     </h1>
     <p class="hero__text">
-      Enjoy exclusive Music Video popular movies and Live shows.<br />
-      Subscribe <b>BD Screen</b> now
+      Смотрите эксклюзивные клипы, популярные фильмы и прямые трансляции.<br />
+      Оформите подписку в <b>BD Screens</b> уже сейчас
     </p>
 
     <!-- Форма работает без JS: обычный POST, проверку номера делает браузер. -->
     <form class="subscribe" action="/subscribe" method="post">
       <span class="subscribe__code" aria-hidden="true">+880</span>
       <input type="hidden" name="country_code" value="+880" />
-      <label class="visually-hidden" for="subscribe-phone">Mobile number (+880)</label>
+      <label class="visually-hidden" for="subscribe-phone">Номер мобильного (+880)</label>
       <input
         class="subscribe__input"
         id="subscribe-phone"
@@ -47,12 +47,12 @@ import heroImage from '../assets/hero.jpg';
         type="tel"
         inputmode="tel"
         autocomplete="tel-national"
-        placeholder="Enter mobile number"
+        placeholder="Введите номер телефона"
         pattern="[0-9 \-]{10,12}"
-        title="10 digits, e.g. 1712 345678"
+        title="10 цифр, например 1712 345678"
         required
       />
-      <button class="subscribe__btn" type="submit">Subscribe</button>
+      <button class="subscribe__btn" type="submit">Подписаться</button>
     </form>
   </div>
 </section>
