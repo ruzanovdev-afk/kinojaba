@@ -129,7 +129,19 @@
       frame.setAttribute('allowfullscreen', '');
       frame.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture');
       frame.title = a.getAttribute('aria-label') || 'Stream';
+      // После replaceChild у ссылки уже нет родителя, поэтому берём его заранее.
+      var wrap = a.parentNode.parentNode;
       a.parentNode.replaceChild(frame, a);
+      // Свечение плавно гаснет при запуске видео: оно считается по постеру, а не по кадру.
+      var glow = wrap && wrap.querySelector ? wrap.querySelector('.player-glow') : null;
+      if (glow) {
+        glow.style.webkitTransition = 'opacity 0.8s';
+        glow.style.transition = 'opacity 0.8s';
+        glow.style.opacity = '0';
+        setTimeout(function () {
+          if (glow.parentNode) glow.parentNode.removeChild(glow);
+        }, 900);
+      }
     });
   });
 })();
