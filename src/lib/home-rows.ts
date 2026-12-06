@@ -1,8 +1,11 @@
 import type { Row } from '../data/home';
 import { rows as staticRows } from '../data/home';
 import { img, srcset } from './img';
-import { movies, topRated } from './movies';
+import { movies, topGenres } from './movies';
 import type { Movie } from './movie-types';
+
+const GENRE_ROWS = 5;
+const PER_ROW = 10;
 
 const poster = (m: Movie): Row['items'][number] => ({
   title: m.title,
@@ -17,16 +20,34 @@ const backdrop = (m: Movie): Row['items'][number] => ({
 });
 
 /**
- * Ряды главной. Если импорт TMDB уже был, «Most Popular» и «Movies for you» —
- * реальные фильмы; иначе остаются постеры из макета.
+ * Ряды главной. Если импорт TMDB уже был: «Most Popular» и ряды топ-5 жанров
+ * (по числу фильмов в топ-100). Иначе — постеры из макета.
  */
 export function homeRows(): Row[] {
   if (movies.length === 0) return staticRows;
-  return staticRows
-    .map((row) => {
-    if (row.id === 'most-popular') return { ...row, items: movies.slice(0, 12).map(poster) };
-    if (row.id === 'movies-for-you') return { ...row, items: topRated(8).map(backdrop) };
-    return row;
-    })
-    .filter((row) => row.items.length > 0);
+
+  const popular = staticRows.find((r) => r.id === 'most-popular') as Row;
+  const rows: Row[] = [{ ...popular, items: movies.slice(0, 12).map(poster) }];
+
+  // Жанры сильно пересекаются (боевик + фантастика + приключения), поэтому
+  // в каждом ряду сначала фильмы, которых ещё не было выше, затем уже показанные.
+  const shown = new Set<number>();
+  topGenres(GENRE_ROWS).forEach((genre, i) => {
+    const inGenre = movies.filter((m) => m.genres.includes(genre) && m.backdropPath);
+    const picked = inGenre
+      .filter((m) => !shown.has(m.id))
+      .concat(inGenre.filter((m) => shown.has(m.id)))
+      .slice(0, PER_ROW)
+      .sort((a, b) => a.rank - b.rank);
+    picked.forEach((m) => shown.add(m.id));
+    rows.push({
+      id: `genre-${i + 1}`,
+      title: genre,
+      seeAllHref: '/movies',
+      variant: 'landscape',
+      items: picked.map(backdrop),
+    });
+  });
+
+  return rows.filter((row) => row.items.length > 0);
 }

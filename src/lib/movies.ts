@@ -41,12 +41,21 @@ export function similar(m: Movie, limit = 6): Movie[] {
     .map((s) => s.x);
 }
 
-/** Хорошо оценённые фильмы из топа — для ряда «Movies for you». */
-export function topRated(limit = 8): Movie[] {
-  return movies
-    .filter((m) => m.voteCount >= 300 && m.backdropPath)
-    .sort((a, b) => b.voteAverage - a.voteAverage || a.rank - b.rank)
-    .slice(0, limit);
+/** Самые частые жанры в топе — по числу фильмов, при равенстве по популярности. */
+export function topGenres(limit = 5): string[] {
+  const stats = new Map<string, { count: number; best: number }>();
+  for (const m of movies) {
+    for (const g of m.genres) {
+      const s = stats.get(g) ?? { count: 0, best: m.rank };
+      s.count++;
+      s.best = Math.min(s.best, m.rank);
+      stats.set(g, s);
+    }
+  }
+  return [...stats.entries()]
+    .sort((a, b) => b[1].count - a[1].count || a[1].best - b[1].best)
+    .slice(0, limit)
+    .map(([g]) => g);
 }
 
 /* ---------- форматирование ---------- */
