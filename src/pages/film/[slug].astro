@@ -1,0 +1,471 @@
+---
+/**
+ * Страница фильма по макету «play»: трейлер (или заглушка), название и мета,
+ * «Где посмотреть», описание, справа похожие фильмы, ниже — ещё популярное.
+ * Собирается статически из data/movies.json + data/archive.json.
+ */
+import type { GetStaticPaths } from 'astro';
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import PosterRow from '../../components/PosterRow.astro';
+import PlayIcon from '../../assets/icons/play.svg';
+import { nav } from '../../data/home';
+import type { Row } from '../../data/home';
+import { img, srcset } from '../../lib/img';
+import type { Movie, ProviderType } from '../../lib/movie-types';
+import { allMovies, dateText, isInTop, movies, plural, runtimeText, similar } from '../../lib/movies';
+import liveScript from '../../scripts/live.js?raw';
+import '../../styles/watch.css';
+
+export const prerender = true;
+
+export const getStaticPaths = (() => allMovies.map((movie) => ({ params: { slug: movie.slug }, props: { movie } }))) satisfies GetStaticPaths;
+
+interface Props {
+  movie: Movie;
+}
+
+const { movie } = Astro.props;
+const trailer = movie.trailerYoutubeKey;
+const backdrop = movie.backdropPath ? img(movie.backdropPath, 1280) : null;
+// Превью трейлера: кадр фильма красивее, чем заставка YouTube; без него — превью ролика.
+const poster = backdrop ?? (trailer ? `https://i.ytimg.com/vi/${trailer}/hqdefault.jpg` : null);
+
+const meta = [movie.year, runtimeText(movie.runtime), movie.ageRating].filter(Boolean).join(' • ');
+const sub = movie.genres.join(', ');
+
+const GROUPS: [ProviderType, string][] = [
+  ['free', 'Бесплатно'],
+  ['subscription', 'По подписке'],
+  ['rent', 'Аренда'],
+  ['buy', 'Покупка'],
+];
+const groups = GROUPS.map(([type, label]) => ({ label, items: movie.providers.filter((p) => p.type === type) })).filter(
+  (g) => g.items.length > 0,
+);
+
+const side = similar(movie, 6);
+const sideIds = new Set(side.map((m) => m.id));
+const more: Row = {
+  id: 'more-popular',
+  title: 'Ещё популярное',
+  seeAllHref: '/#most-popular',
+  variant: 'landscape',
+  items: movies
+    .filter((m) => m.id !== movie.id && !sideIds.has(m.id) && m.backdropPath)
+    .slice(0, 10)
+    .map((m) => ({
+      title: m.title,
+      href: `/film/${m.slug}`,
+      remote: { src: img(m.backdropPath as string, 780), srcset: srcset(m.backdropPath as string, [500, 780, 1280]) },
+    })),
+};
+
+const title = `${movie.title}${movie.year ? ` (${movie.year})` : ''} — где посмотреть онлайн`;
+const providerNames = Array.from(new Set(movie.providers.map((p) => p.name)));
+const description = providerNames.length
+  ? `${movie.title}: смотреть онлайн в ${providerNames.slice(0, 5).join(', ')}.`
+  : movie.overview.slice(0, 150);
+
+const site = Astro.site?.origin ?? '';
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Movie',
+    name: movie.title,
+    alternateName: movie.originalTitle !== movie.title ? movie.originalTitle : undefined,
+    image: movie.posterPath ? img(movie.posterPath, 500) : undefined,
+    description: movie.overview || undefined,
+    datePublished: movie.year ? String(movie.year) : undefined,
+    genre: movie.genres,
+    director: movie.director ? { '@type': 'Person', name: movie.director } : undefined,
+    actor: movie.cast.map((name) => ({ '@type': 'Person', name })),
+    aggregateRating: movie.voteCount
+      ? { '@type': 'AggregateRating', ratingValue: movie.voteAverage, ratingCount: movie.voteCount, bestRating: 10 }
+      : undefined,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Фильмы', item: `${site}/` },
+      { '@type': 'ListItem', position: 2, name: movie.title, item: `${site}/film/${movie.slug}` },
+    ],
+  },
+];
+---
+
+<Base title={`${title} | BD Screens`} description={description}>
+  <Fragment slot="head">
+    <link rel="canonical" href={`${site}/film/${movie.slug}`} />
+    <meta property="og:type" content="video.movie" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {(movie.backdropPath || movie.posterPath) && (
+      <meta property="og:image" content={img((movie.backdropPath ?? movie.posterPath) as string, 780)} />
+    )}
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </Fragment>
+
+  <div class="page">
+    <Header items={nav} current="/" />
+
+    <main class="watch">
+      <div class="watch__top">
+        <div class="watch__main">
+          <nav class="crumbs" aria-label="Breadcrumbs">
+            <a href="/#most-popular">Фильмы</a> <span aria-hidden="true">→</span> <span>{movie.title}</span>
+          </nav>
+
+          <div class="player">
+            {
+              trailer && poster ? (
+                <a
+                  class="player__facade"
+                  href={`https://www.youtube.com/watch?v=${trailer}`}
+                  target="_blank"
+                  rel="noopener"
+                  data-embed={`https://www.youtube-nocookie.com/embed/${trailer}?autoplay=1&rel=0`}
+                  data-frame-class="player__frame"
+                  aria-label={`Смотреть трейлер: ${movie.title}`}
+                >
+                  <img class="player__poster" src={poster} alt="" width="1280" height="720" fetchpriority="high" />
+                  <span class="trailer-badge">Трейлер</span>
+                  <PlayIcon class="player__play" width={88} height={88} aria-hidden="true" />
+                </a>
+              ) : (
+                <div class="player__idle stub">
+                  {backdrop && <img class="stub__bg" src={backdrop} alt="" width="1280" height="720" />}
+                  <span class="stub__text">
+                    <span class="stub__title">{movie.title}</span>
+                    <span class="stub__note">Трейлер скоро появится</span>
+                  </span>
+                </div>
+              )
+            }
+          </div>
+
+          <div class="info">
+            <div class="info__text">
+              <h1 class="info__title">{movie.title}</h1>
+              {meta && <p class="info__meta">{meta}</p>}
+              {sub && <p class="info__sub">{sub}</p>}
+            </div>
+
+            <ul class="actions" aria-label="Рейтинги">
+              {
+                movie.voteCount > 0 && (
+                  <li>
+                    <span class="action is-active">
+                      <span class="action__icon">{movie.voteAverage.toFixed(1)}</span>
+                      <span class="action__label">
+                        TMDB · {movie.voteCount.toLocaleString('ru-RU')} {plural(movie.voteCount, 'голос', 'голоса', 'голосов')}
+                      </span>
+                    </span>
+                  </li>
+                )
+              }
+              {
+                movie.imdbId && (
+                  <li>
+                    <a class="action" href={`https://www.imdb.com/title/${movie.imdbId}/`} target="_blank" rel="noopener">
+                      <span class="action__icon">IMDb</span>
+                      <span class="action__label">Страница фильма</span>
+                    </a>
+                  </li>
+                )
+              }
+            </ul>
+          </div>
+
+          <section class="about" aria-labelledby="where">
+            <h2 class="about__title" id="where">Где посмотреть</h2>
+            {
+              groups.length ? (
+                <div class="where">
+                  {groups.map((g) => (
+                    <div class="where__group">
+                      <h3 class="where__label">{g.label}</h3>
+                      <ul class="where__list">
+                        {g.items.map((p) => (
+                          <li class="where__item">
+                            <img src={img(p.logoPath, 92)} alt="" width="40" height="40" loading="lazy" />
+                            <span>{p.name}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p class="about__text">Фильма пока нет в онлайн-кинотеатрах России.</p>
+              )
+            }
+            <p class="where__source">Данные JustWatch, обновлено {dateText(movie.updatedAt)}.</p>
+          </section>
+
+          <section class="about" aria-labelledby="about">
+            <h2 class="about__title" id="about">Описание</h2>
+            {movie.overview && <p class="about__text">{movie.overview}</p>}
+            {movie.overviewLang === 'en' && <p class="about__note">Описание на английском.</p>}
+            {
+              (movie.director || movie.cast.length > 0) && (
+                <dl class="crew">
+                  {movie.director && (
+                    <>
+                      <dt>Режиссёр</dt>
+                      <dd>{movie.director}</dd>
+                    </>
+                  )}
+                  {movie.cast.length > 0 && (
+                    <>
+                      <dt>В ролях</dt>
+                      <dd>{movie.cast.join(', ')}</dd>
+                    </>
+                  )}
+                </dl>
+              )
+            }
+            {!isInTop(movie) && <p class="about__note">Фильм выпал из топ-100, данные на {dateText(movie.updatedAt)}.</p>}
+          </section>
+        </div>
+
+        {
+          side.length > 0 && (
+            <aside class="side" aria-labelledby="similar">
+              <h2 class="side__title" id="similar">Похожие</h2>
+              <ul class="side__list">
+                {side.map((m) => (
+                  <li class="side__item">
+                    <a class="pcard" href={`/film/${m.slug}`}>
+                      {m.posterPath ? (
+                        <img src={img(m.posterPath, 342)} srcset={srcset(m.posterPath, [185, 342, 500])} sizes="214px" alt="" width="214" height="290" loading="lazy" />
+                      ) : (
+                        <span class="pcard__stub" aria-hidden="true" />
+                      )}
+                      <span class="pcard__shade" aria-hidden="true" />
+                      <span class="pcard__title">{m.title}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          )
+        }
+      </div>
+
+      {more.items.length > 0 && <PosterRow row={more} />}
+    </main>
+
+    <Footer />
+  </div>
+  <script is:inline set:html={liveScript} />
+</Base>
+
+<style>
+  .crumbs {
+    margin-bottom: 16px;
+    color: #807e81;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .crumbs a:hover {
+    color: #fff;
+  }
+
+  .trailer-badge {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    padding: 3px 8px;
+    border-radius: 2px;
+    background: rgba(10, 7, 11, 0.7);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+  }
+
+  /* Заглушка без трейлера: затемнённый кадр и подпись. */
+  .stub {
+    overflow: hidden;
+  }
+
+  .stub__bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    -o-object-fit: cover;
+    object-fit: cover;
+    opacity: 0.35;
+  }
+
+  .stub__text {
+    position: relative;
+    display: block;
+  }
+
+  .stub__title {
+    display: block;
+    font-size: 38px;
+    font-weight: 600;
+    line-height: 48px;
+    letter-spacing: -0.57px;
+  }
+
+  .stub__note {
+    display: block;
+    margin-top: 12px;
+    color: #c9c7ca;
+    font-size: 20px;
+    line-height: 30px;
+  }
+
+  .where {
+    margin-top: 16px;
+  }
+
+  .where__group + .where__group {
+    margin-top: 20px;
+  }
+
+  .where__label {
+    color: #807e81;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+
+  .where__list {
+    margin-top: 8px;
+    font-size: 0;
+  }
+
+  .where__item {
+    display: inline-block;
+    margin: 0 24px 8px 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 40px;
+    vertical-align: middle;
+  }
+
+  .where__item img {
+    display: inline-block;
+    width: 40px;
+    height: 40px;
+    margin-right: 10px;
+    border-radius: 8px;
+    vertical-align: middle;
+  }
+
+  .where__source,
+  .about__note {
+    margin-top: 12px;
+    color: #807e81;
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  .crew {
+    margin: 16px 0 0;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .crew dt {
+    float: left;
+    clear: left;
+    width: 110px;
+    color: #807e81;
+  }
+
+  .crew dd {
+    margin: 0 0 4px 110px;
+  }
+
+  /* Портретная карточка 214×290 как в макете. */
+  .pcard {
+    position: relative;
+    display: block;
+    width: 214px;
+    height: 290px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: #1a171b;
+  }
+
+  .pcard img {
+    width: 100%;
+    height: 100%;
+    -o-object-fit: cover;
+    object-fit: cover;
+    -webkit-transition: -webkit-transform 0.3s;
+    transition: transform 0.3s;
+  }
+
+  .pcard:hover img {
+    -webkit-transform: scale(1.04);
+    transform: scale(1.04);
+  }
+
+  .pcard__stub {
+    display: block;
+    height: 100%;
+    background-image: -webkit-linear-gradient(315deg, #2a1f2c, #1a171b 60%);
+    background-image: linear-gradient(135deg, #2a1f2c, #1a171b 60%);
+  }
+
+  .pcard__shade {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 30.34%;
+    opacity: 0.75;
+    background-image: -webkit-linear-gradient(bottom, #0a070b, rgba(10, 7, 11, 0));
+    background-image: linear-gradient(to top, #0a070b, rgba(10, 7, 11, 0));
+  }
+
+  .pcard__title {
+    position: absolute;
+    right: 12px;
+    bottom: 16px;
+    left: 12px;
+    overflow: hidden;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 30px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  }
+
+  @media (max-width: 767px) {
+    .pcard {
+      width: 150px;
+      height: 203px;
+    }
+
+    .stub__title {
+      font-size: 24px;
+      line-height: 32px;
+    }
+
+    .stub__note {
+      font-size: 16px;
+    }
+
+    .crew dt {
+      float: none;
+      width: auto;
+    }
+
+    .crew dd {
+      margin-left: 0;
+    }
+  }
+</style>

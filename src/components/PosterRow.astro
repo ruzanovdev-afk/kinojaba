@@ -18,9 +18,21 @@ const size = row.variant === 'portrait' ? { width: 214, height: 290 } : { width:
 
   <ul class="scroller row__list">
     {
-      row.items.map((item) => (
+      row.items.map((item, i) => (
         <li>
           <a class:list={['card', `card--${row.variant}`]} href={item.href}>
+            {item.remote ? (
+              <img
+                src={item.remote.src}
+                srcset={item.remote.srcset}
+                sizes={`${size.width}px`}
+                alt=""
+                width={size.width}
+                height={size.height}
+                loading={i < 4 ? 'eager' : 'lazy'}
+                decoding="async"
+              />
+            ) : item.image && (
             <Picture
               src={item.image}
               alt=""
@@ -34,6 +46,7 @@ const size = row.variant === 'portrait' ? { width: 214, height: 290 } : { width:
               loading="lazy"
               decoding="async"
             />
+            )}
             <span class="card__shade" aria-hidden="true" />
             <span class="card__title">{item.title}</span>
           </a>

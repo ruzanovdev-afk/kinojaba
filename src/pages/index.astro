@@ -5,7 +5,8 @@ import Hero from '../components/Hero.astro';
 import LiveRow from '../components/LiveRow.astro';
 import PosterRow from '../components/PosterRow.astro';
 import Footer from '../components/Footer.astro';
-import { nav, rows } from '../data/home';
+import { nav } from '../data/home';
+import { homeRows } from '../lib/home-rows';
 import { cacheControl, getBoard } from '../lib/board';
 import liveScript from '../scripts/live.js?raw';
 
@@ -26,7 +27,7 @@ Astro.response.headers.set('Cache-Control', cacheControl(board));
     <main>
       <Hero />
       <LiveRow board={board} />
-      {rows.map((row) => <PosterRow row={row} />)}
+      {homeRows().map((row) => <PosterRow row={row} />)}
     </main>
     <Footer />
   </div>
