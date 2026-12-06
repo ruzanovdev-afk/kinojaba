@@ -1,0 +1,189 @@
+---
+/**
+ * Карточка матча в стиле постеров макета: превью трансляции, затемнение снизу,
+ * название. Для идущих матчей — метка LIVE и счёт, для будущих — время начала.
+ */
+import type { Match } from '../lib/types';
+import { matchTitle, scoreText, utcTime } from '../lib/format';
+import { primaryStream, streamPreview } from '../lib/streams';
+
+interface Props {
+  match: Match;
+  variant: 'portrait' | 'landscape';
+}
+
+const { match, variant } = Astro.props;
+const live = match.status === 'running';
+const preview = live ? streamPreview(primaryStream(match.streams)) : null;
+---
+
+<a class:list={['mcard', `mcard--${variant}`]} href={`/live/${match.id}`} data-status={match.id}>
+  {
+    preview ? (
+      <img class="mcard__img" src={preview} alt="" width="320" height="180" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+    ) : (
+      <span class="mcard__teams" aria-hidden="true">
+        <span>{match.teams[0].short}</span>
+        <span class="mcard__vs">vs</span>
+        <span>{match.teams[1].short}</span>
+      </span>
+    )
+  }
+  <span class="mcard__shade" aria-hidden="true" />
+  {live && <span class="mcard__live">Live</span>}
+  <span class="mcard__info">
+    <span class="mcard__title">{matchTitle(match)}</span>
+    <span class="mcard__meta">
+      {match.gameName} ·{' '}
+      {live ? (
+        <span data-score={match.id}>{scoreText(match)}</span>
+      ) : match.beginAt ? (
+        <time datetime={match.beginAt} data-local>{utcTime(match.beginAt)}</time>
+      ) : (
+        'TBA'
+      )}
+    </span>
+  </span>
+</a>
+
+<style>
+  .mcard {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: 3px;
+    background: #1a171b;
+  }
+
+  .mcard--portrait {
+    width: 214px;
+    height: 290px;
+  }
+
+  .mcard--landscape {
+    width: 400px;
+    height: 240px;
+  }
+
+  .mcard__img {
+    width: 100%;
+    height: 100%;
+    -o-object-fit: cover;
+    object-fit: cover;
+    -webkit-transition: -webkit-transform 0.3s;
+    transition: transform 0.3s;
+  }
+
+  .mcard:hover .mcard__img {
+    -webkit-transform: scale(1.04);
+    transform: scale(1.04);
+  }
+
+  /* Плейсхолдер без превью: названия команд на фоне карточки. */
+  .mcard__teams {
+    display: -webkit-box;
+    display: -ms-flexbox;
+    display: flex;
+    -webkit-box-orient: vertical;
+    -ms-flex-direction: column;
+    flex-direction: column;
+    -webkit-box-pack: center;
+    -ms-flex-pack: center;
+    justify-content: center;
+    -webkit-box-align: center;
+    -ms-flex-align: center;
+    align-items: center;
+    height: 70%;
+    padding: 0 12px;
+    background-image: -webkit-linear-gradient(315deg, #2a1f2c, #1a171b 60%);
+    background-image: linear-gradient(135deg, #2a1f2c, #1a171b 60%);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 34px;
+    text-align: center;
+    word-break: break-word;
+  }
+
+  .mcard__vs {
+    color: #807e81;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 22px;
+  }
+
+  .mcard__shade {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 40%;
+    opacity: 0.9;
+    background-image: -webkit-linear-gradient(bottom, #0a070b, rgba(10, 7, 11, 0));
+    background-image: linear-gradient(to top, #0a070b, rgba(10, 7, 11, 0));
+  }
+
+  .mcard__live {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 2px 6px;
+    border-radius: 2px;
+    background: #f41b3b;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .mcard__info {
+    position: absolute;
+    right: 12px;
+    bottom: 14px;
+    left: 12px;
+  }
+
+  .mcard__title,
+  .mcard__meta {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  }
+
+  .mcard__title {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 30px;
+  }
+
+  .mcard__meta {
+    color: #c9c7ca;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+
+  @media (max-width: 767px) {
+    .mcard--portrait {
+      width: 150px;
+      height: 203px;
+    }
+
+    .mcard--landscape {
+      width: 280px;
+      height: 168px;
+    }
+
+    .mcard__title {
+      font-size: 16px;
+      line-height: 24px;
+    }
+
+    .mcard__teams {
+      font-size: 20px;
+      line-height: 26px;
+    }
+  }
+</style>

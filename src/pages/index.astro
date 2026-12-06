@@ -5,7 +5,16 @@ import Hero from '../components/Hero.astro';
 import LiveRow from '../components/LiveRow.astro';
 import PosterRow from '../components/PosterRow.astro';
 import Footer from '../components/Footer.astro';
-import { nav, liveShows, rows } from '../data/home';
+import { nav, rows } from '../data/home';
+import { cacheControl, getBoard } from '../lib/board';
+import liveScript from '../scripts/live.js?raw';
+
+// Страница рендерится на сервере: в ленте «Live Show» — реальные матчи.
+// CDN держит её 15 секунд, поэтому PandaScore дёргается не чаще.
+export const prerender = false;
+
+const board = await getBoard();
+Astro.response.headers.set('Cache-Control', cacheControl(board));
 ---
 
 <Base
@@ -16,11 +25,12 @@ import { nav, liveShows, rows } from '../data/home';
     <Header items={nav} current="/" />
     <main>
       <Hero />
-      <LiveRow items={liveShows} />
+      <LiveRow board={board} />
       {rows.map((row) => <PosterRow row={row} />)}
     </main>
     <Footer />
   </div>
+  <script is:inline set:html={liveScript} />
 </Base>
 
 <style>
