@@ -1,0 +1,137 @@
+---
+/**
+ * Каталог: все фильмы и входы в подборки по жанрам и годам.
+ * На него ведут «See all» с главной и пункт меню «Movie».
+ */
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import MovieGrid from '../components/MovieGrid.astro';
+import { nav } from '../data/home';
+import { genreHubs, hubHref, yearHubs } from '../lib/hubs';
+import { allMovies, isInTop, plural } from '../lib/movies';
+
+export const prerender = true;
+
+const list = allMovies.slice().sort((a, b) => Number(isInTop(b)) - Number(isInTop(a)) || a.rank - b.rank);
+const n = list.length;
+const description = `Каталог: ${n} ${plural(n, 'фильм', 'фильма', 'фильмов')} с рейтингами, трейлерами и информацией, где смотреть онлайн. Подборки по жанрам и годам.`;
+---
+
+<Base lang="ru" title="Фильмы онлайн — каталог, жанры, годы | BD Screens" description={description} noindex={n === 0}>
+  <div class="page">
+    <Header items={nav} current="/movies" />
+
+    <main class="hub">
+      <h1 class="hub__title">Фильмы</h1>
+      <p class="hub__text">{description}</p>
+
+      {
+        genreHubs.length > 0 && (
+          <section class="more">
+            <h2 class="more__title">Жанры</h2>
+            <ul class="more__list">
+              {genreHubs.map((h) => (
+                <li>
+                  <a href={hubHref(h)}>{h.name}</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      {
+        yearHubs.length > 0 && (
+          <section class="more">
+            <h2 class="more__title">Годы</h2>
+            <ul class="more__list">
+              {yearHubs.map((h) => (
+                <li>
+                  <a href={hubHref(h)}>{h.name}</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      <section class="more">
+        <h2 class="more__title">Все фильмы</h2>
+        <MovieGrid movies={list} />
+      </section>
+    </main>
+
+    <Footer />
+  </div>
+</Base>
+
+<style>
+  .page {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hub {
+    padding: 112px var(--page-pad) 80px;
+  }
+
+  .hub__title {
+    font-size: 38px;
+    font-weight: 600;
+    line-height: 48px;
+    letter-spacing: -0.57px;
+  }
+
+  .hub__text {
+    max-width: 820px;
+    margin: 12px 0 32px;
+    color: #c9c7ca;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .more {
+    margin-top: 40px;
+  }
+
+  .more__title {
+    margin-bottom: 16px;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 32px;
+  }
+
+  .more__list {
+    font-size: 0;
+  }
+
+  .more__list li {
+    display: inline-block;
+    margin: 0 12px 12px 0;
+  }
+
+  .more__list a {
+    display: block;
+    padding: 6px 16px;
+    border: 1px solid #363536;
+    border-radius: 20px;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .more__list a:hover {
+    border-color: #f41b3b;
+  }
+
+  @media (max-width: 767px) {
+    .hub {
+      padding-top: 96px;
+    }
+
+    .hub__title {
+      font-size: 26px;
+      line-height: 34px;
+    }
+  }
+</style>

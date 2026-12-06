@@ -1,6 +1,7 @@
 import type { Row } from '../data/home';
 import { rows as staticRows } from '../data/home';
 import { img, srcset } from './img';
+import { hubLink } from './hubs';
 import { movies, topGenres } from './movies';
 import type { Movie } from './movie-types';
 
@@ -43,7 +44,7 @@ export function homeRows(): Row[] {
     rows.push({
       id: `genre-${i + 1}`,
       title: genre,
-      seeAllHref: '/movies',
+      seeAllHref: hubLink('genre', genre) ?? '/movies',
       variant: 'landscape',
       items: picked.map(backdrop),
     });

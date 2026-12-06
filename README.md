@@ -83,3 +83,13 @@ docker run -e PANDASCORE_TOKEN=... -p 4321:4321 bdscreens
 Перед контейнером — любой CDN или nginx, который уважает `s-maxage`.
 Без Docker: `DEPLOY_TARGET=node npm run build`, затем `node dist/server/entry.mjs`
 (переменные `HOST`, `PORT`, `PANDASCORE_TOKEN`).
+
+## SEO
+
+- `SITE_URL` при сборке обязателен: из него строятся `canonical`, `og:url`, `sitemap.xml` и `robots.txt`
+  (по умолчанию `https://example.com`).
+- `/sitemap.xml` и `/robots.txt` собираются статически из данных фильмов; матчи `/live/<id>` в карту не входят.
+- Хабы-подборки строятся из `data/*.json` в `src/lib/hubs.ts`: `/genre/<slug>`, `/year/<год>`,
+  `/director/<slug>`, `/actor/<slug>`; каталог — `/movies`. Страница создаётся, только если в подборке
+  достаточно фильмов (`MIN_MOVIES`), чтобы не плодить тонкие страницы.
+- Страницы фильмов ссылаются на свои хабы (жанры, год, режиссёр, актёры) и размечены JSON-LD `Movie`.
